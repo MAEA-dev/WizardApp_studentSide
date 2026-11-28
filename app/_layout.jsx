@@ -12,6 +12,7 @@ import { Asset } from "expo-asset";
 import { LoaderProvider } from "../context/LoaderContext";
 import { IMAGE_ASSETS } from "../constants/preloadAssets";
 import { auth } from "../services/firebaseConfig";
+import { initAudio, stopAll } from "../services/audioService";
 
 import {
   Fredoka_600SemiBold,
@@ -60,6 +61,12 @@ export default function RootLayout() {
         await preloadImages();
       } catch (error) {
         console.log("Preload image error:", error);
+      }
+
+      try {
+        await initAudio();
+      } catch (error) {
+        console.error("Audio initialization error:", error);
       } finally {
         setAssetsLoaded(true);
       }
@@ -67,6 +74,8 @@ export default function RootLayout() {
 
     prepareApp();
   }, []);
+
+  useEffect(() => () => stopAll(), []);
 
   const isAppReady = assetsLoaded && (fontsLoaded || fontError);
 
