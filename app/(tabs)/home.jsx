@@ -6,11 +6,10 @@ import {
   ActivityIndicator,
 } from "react-native";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 
 import { Fonts } from "../../constants/Fonts";
-import { playMusic, stopMusic } from "../../services/audioService";
 
 import { useHomeLayout } from "../../hooks/useHomeLayout";
 import { useHomeData } from "../../hooks/useHomeData";
@@ -33,13 +32,6 @@ import {
 const Home = () => {
   const router = useRouter();
   const layout = useHomeLayout();
-
-  useFocusEffect(
-    useCallback(() => {
-      playMusic("bgm_home");
-      return () => stopMusic("bgm_home");
-    }, [])
-  );
 
   const {
     student,

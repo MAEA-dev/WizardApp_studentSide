@@ -1,8 +1,10 @@
-import { Tabs } from "expo-router";
+import { useEffect } from "react";
+import { Tabs, useSegments } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Fonts } from "../../constants/Fonts";
+import { playMusic, stopMusic } from "../../services/audioService";
 
 const TabIcon = ({ name, focused, color }) => {
   return (
@@ -14,6 +16,18 @@ const TabIcon = ({ name, focused, color }) => {
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const segments = useSegments();
+  const routeGroup = segments[0];
+
+  useEffect(() => {
+    if (routeGroup === "(tabs)") {
+      playMusic("bgm_home");
+    } else {
+      stopMusic("bgm_home");
+    }
+  }, [routeGroup]);
+
+  useEffect(() => () => stopMusic("bgm_home"), []);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
