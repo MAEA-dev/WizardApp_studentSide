@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { StatusBar } from "expo-status-bar";
 
@@ -22,6 +22,7 @@ import { Lobby } from "./Components/Lobby";
 import { Duel } from "./Components/Duel";
 
 import { usePvpSession } from "../../hooks/usePvpSession";
+import { playMusic, stopMusic } from "../../services/audioService";
 
 export default function App() {
   const [room, setRoom] = useState("");
@@ -50,6 +51,13 @@ export default function App() {
     respondToRematch,
     dismissRematchDialog,
   } = usePvpSession();
+
+  const musicId = phase === "duel" ? "bgm_pvp_duel" : "bgm_pvp_lobby";
+
+  useEffect(() => {
+    playMusic(musicId);
+    return () => stopMusic(musicId);
+  }, [musicId]);
 
   const displayOpponentUsername = String(opponentUsername || "").replace(
     /(^|\s)\S/g,

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Network from "expo-network";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -12,7 +12,7 @@ import { Asset } from "expo-asset";
 import { LoaderProvider } from "../context/LoaderContext";
 import { IMAGE_ASSETS } from "../constants/preloadAssets";
 import { auth } from "../services/firebaseConfig";
-import { initAudio, stopAll } from "../services/audioService";
+import { initAudio, playMusic, stopAll, stopMusic } from "../services/audioService";
 
 import {
   Fredoka_600SemiBold,
@@ -44,6 +44,8 @@ const preloadImages = async () => {
 
 export default function RootLayout() {
   const router = useRouter();
+  const segments = useSegments();
+  const routeGroup = segments[0];
   const connectivityLogoutInProgress = useRef(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
 
@@ -76,6 +78,22 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => () => stopAll(), []);
+
+  useEffect(() => {
+    if (routeGroup === "(tabs)") {
+      playMusic("bgm_home");
+    } else if (routeGroup === "subjects") {
+      playMusic("bgm_lessons");
+    } else if (routeGroup === "dungeon-battle") {
+      playMusic("bgm_dungeon_select");
+    } else if (routeGroup === "(auth)") {
+      playMusic("bgm_title");
+    } else if (routeGroup === "pvp") {
+      return;
+    } else {
+      stopMusic();
+    }
+  }, [routeGroup]);
 
   const isAppReady = assetsLoaded && (fontsLoaded || fontError);
 

@@ -16,8 +16,10 @@ import { useBattleSystem } from "../../hooks/useBattleSystem";
 import { useHomeData } from "../../hooks/useHomeData";
 import { getDungeonQuestionsByDifficulty } from "../../services/battleService";
 import { getStageDifficulty } from "../../data/dungeonDifficulty";
+import { STAGE_AUDIO } from "../../constants/audioManifest";
 import { Fonts } from "../../constants/Fonts";
 import { getWizardAvatar } from "../../constants/wizardAvatars";
+import { stopMusic } from "../../services/audioService";
 
 import WizardMessage from "../shared/wizardModal";
 import AnswerChoices from "./AnswerChoices";
@@ -188,6 +190,13 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
       persistStageCompletion().catch(() => {});
     }
   }, [battleStatus, persistStageCompletion]);
+
+  useEffect(() => {
+    if (battleStatus !== "won" && battleStatus !== "lost") return;
+
+    const musicId = STAGE_AUDIO[stage?.id]?.music;
+    if (musicId) stopMusic(musicId);
+  }, [battleStatus, stage?.id]);
 
   const handleExitBattle = () => {
     setSurrenderModalVisible(true);

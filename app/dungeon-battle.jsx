@@ -19,6 +19,8 @@ import {
   completeDungeonStage,
   getDungeonProgress,
 } from "../services/dungeonProgressService";
+import { STAGE_AUDIO } from "../constants/audioManifest";
+import { playMusic } from "../services/audioService";
 
 export default function DungeonBattleRoute() {
   const [selectedStage, setSelectedStage] = useState(null);
@@ -55,6 +57,11 @@ export default function DungeonBattleRoute() {
     setProgressError(null);
     return nextProgress;
   }, []);
+
+  const handleStageSelect = (stage) => {
+    playMusic(STAGE_AUDIO[stage.id].music);
+    setSelectedStage(stage);
+  };
 
   if (selectedStage) {
     return (
@@ -129,7 +136,7 @@ export default function DungeonBattleRoute() {
                   !isUnlocked && styles.stageCardLocked,
                 ]}
                 disabled={!isUnlocked || progressLoading}
-                onPress={() => setSelectedStage(stage)}
+                onPress={() => handleStageSelect(stage)}
               >
                 <View
                   style={[
