@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { playSfx } from "../../../services/audioService";
 
 import { C } from "../PvpStyles";
 
@@ -44,6 +45,8 @@ export function SpellCard({
   const totalDamage = card.dmg ? magicPower * card.dmg : 0;
 
   const play = () => {
+    playSfx("ui_card_select");
+
     Animated.sequence([
       Animated.timing(scale, {
         toValue: 1.06,

@@ -1,13 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { Pressable } from "../../components/shared/AudioTouchable";
 
 import { Fonts } from "../../constants/Fonts";
 import { useLeaderboard } from "../../hooks/useLeaderboard";

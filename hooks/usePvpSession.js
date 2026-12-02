@@ -15,6 +15,7 @@ import {
 } from "../constants/wizardAvatars";
 
 import { recordBattleResult } from "../services/battleStatsService";
+import { playStinger } from "../services/audioService";
 import { getStudentFromFirebase } from "../services/studentDataService";
 
 import { connectToRoom } from "../components/pvp/firebaseRelay";
@@ -80,6 +81,7 @@ export function usePvpSession() {
       if (recordedBattleIdRef.current === battleId) return;
 
       recordedBattleIdRef.current = battleId;
+      playStinger(result === "won" ? "victory_pvp" : "defeat_pvp");
 
       recordBattleResult({
         result,

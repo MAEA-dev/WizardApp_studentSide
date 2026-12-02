@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { TouchableOpacity } from "../shared/AudioTouchable";
 import { Fonts } from "../../constants/Fonts";
 
 export default function DailyTaskCard({ task, layout, onPress }) {

@@ -4,9 +4,9 @@ import {
   Text,
   StyleSheet,
   ImageBackground,
-  TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
+import { TouchableOpacity } from "../components/shared/AudioTouchable";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";

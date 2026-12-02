@@ -3,10 +3,10 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   useWindowDimensions,
   Image,
 } from "react-native";
+import { TouchableOpacity } from "./AudioTouchable";
 
 import { Fonts } from "../../constants/Fonts";
 

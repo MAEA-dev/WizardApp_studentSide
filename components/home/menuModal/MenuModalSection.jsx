@@ -5,9 +5,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../../shared/AudioTouchable";
 
 import { Fonts } from "../../../constants/Fonts";
 import MenuModalItem from "./MenuModalItem";

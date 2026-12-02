@@ -2,9 +2,9 @@ import {
   StyleSheet,
   Text,
   View,
-  TouchableOpacity,
   Image,
 } from "react-native";
+import { TouchableOpacity } from "../shared/AudioTouchable";
 import { Fonts } from "../../constants/Fonts";
 
 export default function HomeMenu({ items, layout, onMenuPress }) {

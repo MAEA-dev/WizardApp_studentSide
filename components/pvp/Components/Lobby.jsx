@@ -1,10 +1,10 @@
 import {
   ImageBackground,
-  Pressable,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { Pressable } from "../../shared/AudioTouchable";
 import { st } from "../PvpStyles";
 
 export function Lobby({ room, setRoom, status, onJoin }) {

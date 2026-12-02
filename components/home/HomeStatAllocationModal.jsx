@@ -3,9 +3,9 @@ import {
   Modal,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../shared/AudioTouchable";
 
 import React, { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";

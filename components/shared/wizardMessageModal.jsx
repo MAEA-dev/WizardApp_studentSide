@@ -3,9 +3,9 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
+import { TouchableOpacity } from "./AudioTouchable";
 
 import SpriteSheet from "./SpriteSheet";
 import { Fonts } from "../../constants/Fonts";

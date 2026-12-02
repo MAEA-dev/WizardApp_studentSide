@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { TouchableOpacity } from "../../shared/AudioTouchable";
 import { Ionicons } from "@expo/vector-icons";
 import { Fonts } from "../../../constants/Fonts";
 import TypewriterText from "../../shared/TypeWriterText";

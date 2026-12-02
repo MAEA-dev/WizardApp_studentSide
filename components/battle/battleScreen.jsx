@@ -5,9 +5,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../shared/AudioTouchable";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,7 +19,7 @@ import { getStageDifficulty } from "../../data/dungeonDifficulty";
 import { STAGE_AUDIO } from "../../constants/audioManifest";
 import { Fonts } from "../../constants/Fonts";
 import { getWizardAvatar } from "../../constants/wizardAvatars";
-import { stopMusic } from "../../services/audioService";
+import { playStinger, stopMusic } from "../../services/audioService";
 
 import WizardMessage from "../shared/wizardModal";
 import AnswerChoices from "./AnswerChoices";
@@ -197,6 +197,14 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     const musicId = STAGE_AUDIO[stage?.id]?.music;
     if (musicId) stopMusic(musicId);
   }, [battleStatus, stage?.id]);
+
+  useEffect(() => {
+    if (battleStatus === "won") {
+      playStinger("victory_pve");
+    } else if (battleStatus === "lost") {
+      playStinger("defeat_pve");
+    }
+  }, [battleStatus]);
 
   const handleExitBattle = () => {
     setSurrenderModalVisible(true);

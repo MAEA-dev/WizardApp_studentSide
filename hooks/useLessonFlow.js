@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { playStinger } from "../services/audioService";
 
 const DEFAULT_MODAL = {
   visible: false,
@@ -184,6 +185,7 @@ export const useLessonFlow = (lesson, options = {}) => {
     if (completionHandledRef.current) return;
 
     completionHandledRef.current = true;
+    playStinger("lesson_complete");
 
     let result = null;
 

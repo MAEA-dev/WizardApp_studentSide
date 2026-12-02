@@ -4,12 +4,12 @@ import {
   View,
   ImageBackground,
   TextInput,
-  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   Alert,
 } from "react-native";
+import { TouchableOpacity } from "../../components/shared/AudioTouchable";
 
 import React, { useState } from "react";
 import { useRouter } from "expo-router";

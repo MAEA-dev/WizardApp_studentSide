@@ -2,9 +2,9 @@ import {
   StyleSheet,
   Text,
   View,
-  TouchableOpacity,
   ScrollView,
 } from "react-native";
+import { TouchableOpacity } from "../../shared/AudioTouchable";
 import { Ionicons } from "@expo/vector-icons";
 import { Fonts } from "../../../constants/Fonts";
 

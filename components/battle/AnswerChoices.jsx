@@ -3,9 +3,9 @@ import React from "react";
 import {
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../shared/AudioTouchable";
 
 const AnswerChoices = ({
   choices = [],

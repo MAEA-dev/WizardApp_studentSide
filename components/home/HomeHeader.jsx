@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, Image, TouchableOpacity } from "react-native";
+import { StyleSheet, Text, View, Image } from "react-native";
+import { TouchableOpacity } from "../shared/AudioTouchable";
 import { Fonts } from "../../constants/Fonts";
 import { useRouter } from "expo-router";
 

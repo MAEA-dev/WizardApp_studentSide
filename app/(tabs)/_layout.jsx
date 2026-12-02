@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Fonts } from "../../constants/Fonts";
+import { playSfx } from "../../services/audioService";
 
 const TabIcon = ({ name, focused, color }) => {
   return (
@@ -18,6 +19,9 @@ export default function TabsLayout() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <Tabs
+        screenListeners={{
+          tabPress: () => playSfx("ui_tap"),
+        }}
         screenOptions={{
           headerShown: false,
           animation: "shift",

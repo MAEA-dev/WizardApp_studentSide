@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { TouchableOpacity } from "../../shared/AudioTouchable";
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 

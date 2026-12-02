@@ -6,10 +6,10 @@ import { StatusBar } from "expo-status-bar";
 import {
   ImageBackground,
   Modal,
-  Pressable,
   Text,
   View,
 } from "react-native";
+import { Pressable } from "../shared/AudioTouchable";
 
 import {
   SafeAreaProvider,

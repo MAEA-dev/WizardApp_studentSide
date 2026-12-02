@@ -9,9 +9,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../../components/shared/AudioTouchable";
 
 import { useRouter } from "expo-router";
 import { useState } from "react";

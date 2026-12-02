@@ -6,9 +6,9 @@ import {
   StyleSheet,
   Text,
   View,
-  TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
+import { TouchableOpacity } from "../../shared/AudioTouchable";
 
 import { Fonts } from "../../../constants/Fonts";
 import { homeMenuModalData } from "../../../data/homeMenuModalData";

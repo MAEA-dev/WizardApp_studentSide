@@ -2,9 +2,9 @@ import {
   ImageBackground,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../../components/shared/AudioTouchable";
 
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";

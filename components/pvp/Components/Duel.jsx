@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   Animated,
-  Pressable,
   Text,
   View,
   ImageBackground,
   useWindowDimensions,
 } from "react-native";
+import { Pressable } from "../../shared/AudioTouchable";
 
 import { st } from "../PvpStyles";
 import { Wizard } from "./Wizard";
