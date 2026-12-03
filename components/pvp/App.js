@@ -23,22 +23,7 @@ import { Lobby } from "./Components/Lobby";
 import { Duel } from "./Components/Duel";
 
 import { usePvpSession } from "../../hooks/usePvpSession";
-import { CARD_AUDIO } from "../../constants/audioManifest";
-import {
-  playMusic,
-  preloadSfxAssets,
-  stopMusic,
-} from "../../services/audioService";
-
-const PVP_AUDIO_IDS = [
-  ...new Set([
-    ...Object.values(CARD_AUDIO).flatMap(({ cast, impact }) =>
-      [cast, impact].filter(Boolean)
-    ),
-    "shield_absorb",
-    "shield_break",
-  ]),
-];
+import { playMusic, stopMusic } from "../../services/audioService";
 
 export default function App() {
   const [room, setRoom] = useState("");
@@ -74,12 +59,6 @@ export default function App() {
     playMusic(musicId);
     return () => stopMusic(musicId);
   }, [musicId]));
-
-  useFocusEffect(useCallback(() => {
-    preloadSfxAssets(PVP_AUDIO_IDS).catch((error) => {
-      console.error("Unable to preload PvP sound effects:", error);
-    });
-  }, []));
 
   const displayOpponentUsername = String(opponentUsername || "").replace(
     /(^|\s)\S/g,

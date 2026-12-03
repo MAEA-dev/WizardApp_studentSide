@@ -11,6 +11,7 @@ import { Asset } from "expo-asset";
 
 import { LoaderProvider } from "../context/LoaderContext";
 import { IMAGE_ASSETS } from "../constants/preloadAssets";
+import { AMBIENCE, MUSIC, SFX } from "../constants/audioManifest";
 import { auth } from "../services/firebaseConfig";
 import {
   initAudio,
@@ -36,16 +37,16 @@ import {
 
 SplashScreen.preventAutoHideAsync();
 
-const preloadImages = async () => {
-  if (!Array.isArray(IMAGE_ASSETS) || IMAGE_ASSETS.length === 0) {
-    return;
-  }
-
-  const imagePromises = IMAGE_ASSETS.map((image) => {
-    return Asset.fromModule(image).downloadAsync();
-  });
-
-  await Promise.all(imagePromises);
+const preloadAppAssets = async () => {
+  const assets = [
+    ...IMAGE_ASSETS,
+    ...Object.values(MUSIC),
+    ...Object.values(AMBIENCE),
+    ...Object.values(SFX),
+  ];
+  await Promise.all(
+    assets.map((asset) => Asset.fromModule(asset).downloadAsync())
+  );
 };
 
 export default function RootLayout() {
@@ -66,9 +67,9 @@ export default function RootLayout() {
   useEffect(() => {
     const prepareApp = async () => {
       try {
-        await preloadImages();
+        await preloadAppAssets();
       } catch (error) {
-        console.log("Preload image error:", error);
+        console.error("App asset preloading error:", error);
       }
 
       try {
