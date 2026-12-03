@@ -6,11 +6,11 @@ import {
   EFFECT_AUDIO, CARD_AUDIO, MONSTER_AUDIO, STAGE_AUDIO,
 } from "../constants/audioManifest";
 
-const vol = { music: 0.45, sfx: 1, ambience: 0.6 };
+const vol = { music: 0.8, sfx: 1, ambience: 0.8 };
 let muted = false;
 
 const music = { id: null, player: null };
-const ambience = new Map();
+const ambience = { id: null, player: null };
 const pools = new Map();                 // sfx id -> { players: [], next: 0 }
 const VOICES = 3;                        // overlapping copies allowed per sound
 
@@ -46,23 +46,8 @@ export const stopMusic = (id) => {
   if (id && music.id !== id) return;
   stopSlot(music);
 };
-export const playAmbience = (id, layer = "default") => {
-  let slot = ambience.get(layer);
-  if (!slot) {
-    slot = { id: null, player: null };
-    ambience.set(layer, slot);
-  }
-  startLoop(slot, id, AMBIENCE[id], vol.ambience);
-};
-export const stopAmbience = (layer) => {
-  if (layer) {
-    const slot = ambience.get(layer);
-    if (slot) stopSlot(slot);
-    return;
-  }
-  ambience.forEach(stopSlot);
-  ambience.clear();
-};
+export const playAmbience = (id) => startLoop(ambience, id, AMBIENCE[id], vol.ambience);
+export const stopAmbience = () => stopSlot(ambience);
 
 /* ---------- one-shot effects ---------- */
 export function playSfx(baseId, { volume = 1, delay = 0 } = {}) {
@@ -128,16 +113,14 @@ export const startStageAudio = (stageId) => {
   const s = STAGE_AUDIO[stageId];
   if (!s) return;
   playMusic(s.music);
-  playAmbience(s.ambience, "stage");
+  playAmbience("amb_lair");
 };
 
 /* ---------- settings ---------- */
 export function setMuted(value) {
   muted = value;
   if (music.player) music.player.volume = muted ? 0 : vol.music;
-  ambience.forEach(({ player }) => {
-    if (player) player.volume = muted ? 0 : vol.ambience;
-  });
+  if (ambience.player) ambience.player.volume = muted ? 0 : vol.ambience;
 }
 export function setVolumes(next) {
   Object.assign(vol, next);

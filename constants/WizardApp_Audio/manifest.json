@@ -109,15 +109,6 @@
   "stereo": false
  },
  {
-  "id": "amb_garden",
-  "file": "ambience/amb_garden.mp3",
-  "category": "ambience",
-  "loop": true,
-  "duration": 12.0,
-  "desc": "Loop: Medusa's Garden (hissing wind, drips, whispers)",
-  "stereo": false
- },
- {
   "id": "amb_lair",
   "file": "ambience/amb_lair.mp3",
   "category": "ambience",

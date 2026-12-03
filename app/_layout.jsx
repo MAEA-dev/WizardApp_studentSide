@@ -17,7 +17,6 @@ import {
   playAmbience,
   playMusic,
   stopAll,
-  stopAmbience,
   stopMusic,
 } from "../services/audioService";
 
@@ -53,7 +52,6 @@ export default function RootLayout() {
   const router = useRouter();
   const segments = useSegments();
   const routeGroup = segments[0];
-  const routeName = segments[1];
   const connectivityLogoutInProgress = useRef(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
 
@@ -104,26 +102,11 @@ export default function RootLayout() {
   }, [routeGroup]);
 
   useEffect(() => {
-    playAmbience("amb_forest", "base");
-
-    const isBattleRoute =
-      routeGroup === "dungeon-battle" || routeGroup === "pvp";
-    const isGardenRoute =
-      routeGroup === "subjects" ||
-      (routeGroup === "(tabs)" &&
-        ["home", "lessons", "leaderboard"].includes(routeName));
-    const sceneAmbience = isBattleRoute
+    const ambience = routeGroup === "dungeon-battle" || routeGroup === "pvp"
       ? "amb_lair"
-      : isGardenRoute
-        ? "amb_garden"
-        : null;
-
-    if (sceneAmbience) {
-      playAmbience(sceneAmbience, "scene");
-    } else {
-      stopAmbience("scene");
-    }
-  }, [routeGroup, routeName]);
+      : "amb_forest";
+    playAmbience(ambience);
+  }, [routeGroup]);
 
   const isAppReady = assetsLoaded && (fontsLoaded || fontError);
 

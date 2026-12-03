@@ -14,7 +14,6 @@ export const MUSIC = {
 };
 export const AMBIENCE = {
   amb_forest: require("../assets/audio/ambience/amb_forest.mp3"),
-  amb_garden: require("../assets/audio/ambience/amb_garden.mp3"),
   amb_lair: require("../assets/audio/ambience/amb_lair.mp3"),
 };
 export const SFX = {
@@ -142,11 +141,11 @@ export const SFX_VARIANTS = {
   wizard_hurt: ["wizard_hurt_b", "wizard_hurt_c"],
 };
 
-// Dungeon floor -> music + ambience  (data/dungeonStages.js ids 1-3)
+// Dungeon floor -> music  (data/dungeonStages.js ids 1-3)
 export const STAGE_AUDIO = {
-  1: { music: "bgm_pve_woods", ambience: "amb_forest" },
-  2: { music: "bgm_pve_medusa", ambience: "amb_garden" },
-  3: { music: "bgm_pve_demon", ambience: "amb_lair" },
+  1: { music: "bgm_pve_woods" },
+  2: { music: "bgm_pve_medusa" },
+  3: { music: "bgm_pve_demon" },
 };
 
 // Monster id (stage.monster.id) -> voice sounds

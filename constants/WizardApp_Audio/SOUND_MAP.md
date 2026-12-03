@@ -38,7 +38,7 @@ Each loop is a whole number of bars with its reverb tail folded back onto the st
 ### PvE battle
 | moment | where to hook | sound |
 |---|---|---|
-| battle starts | mount of `battleScreen.jsx` | `pve_encounter`, then `startStageAudio(stage.id)` |
+| battle starts | mount of `battleScreen.jsx` | `pve_encounter`, then stage music; dungeon ambience remains `amb_lair` |
 | answer correct | `handleAnswer` | `answer_correct` |
 | answer wrong | `handleAnswer` | `answer_wrong` |
 | wizard attacks | `damageMonster()` start | `EFFECT_AUDIO[wizardAttackEffect].cast` |
@@ -119,13 +119,12 @@ Each loop is a whole number of bars with its reverb tail folded back onto the st
 | `bgm_shop` | 25.7s | Shop - bouncy and cheerful · HomeMenuModal (Shop tab) |
 | `bgm_title` | 34.3s | Title / login - wistful and heroic · app/index.jsx, (auth) screens |
 
-### Ambience (loops, layer under music)
+### Ambience (one loop at a time, under music)
 
 | id | length | what it is |
 |---|---|---|
-| `amb_forest` | 12.0s | Loop: Whispering Woods (wind, leaves, crickets) |
-| `amb_garden` | 12.0s | Loop: Medusa's Garden (hissing wind, drips, whispers) |
-| `amb_lair` | 12.0s | Loop: Demon's Lair (low drone, fire crackle, rumble) |
+| `amb_forest` | 12.0s | Loop on all non-battle routes: Whispering Woods (wind, leaves, crickets) |
+| `amb_lair` | 12.0s | Loop on dungeon and PvP routes: Demon's Lair (low drone, fire crackle, rumble) |
 
 ### UI
 
