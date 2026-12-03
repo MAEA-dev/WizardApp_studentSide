@@ -86,6 +86,8 @@ export default function RootLayout() {
   useEffect(() => () => stopAll(), []);
 
   useEffect(() => {
+    if (!assetsLoaded) return;
+
     if (routeGroup === "(tabs)") {
       playMusic("bgm_home");
     } else if (routeGroup === "subjects") {
@@ -99,14 +101,16 @@ export default function RootLayout() {
     } else {
       stopMusic();
     }
-  }, [routeGroup]);
+  }, [assetsLoaded, routeGroup]);
 
   useEffect(() => {
+    if (!assetsLoaded) return;
+
     const ambience = routeGroup === "dungeon-battle" || routeGroup === "pvp"
       ? "amb_lair"
       : "amb_forest";
     playAmbience(ambience);
-  }, [routeGroup]);
+  }, [assetsLoaded, routeGroup]);
 
   const isAppReady = assetsLoaded && (fontsLoaded || fontError);
 

@@ -108,14 +108,21 @@ export function reducer(s, a) {
     [who]: s.manaUses[who] + 1,
   };
 
+  let attackDamage = 0;
+  let shieldOutcome = null;
+
   if (card.dmg) {
     const totalDamage = Math.round(card.dmg * me.power);
+    attackDamage = totalDamage;
 
     const soak = Math.min(foeS.sh, totalDamage);
 
     foeS.sh -= soak;
 
     const damage = totalDamage - soak;
+    if (soak > 0) {
+      shieldOutcome = damage > 0 ? "break" : "absorb";
+    }
 
     foeS.hp = Math.max(0, foeS.hp - damage);
 
@@ -147,6 +154,8 @@ export function reducer(s, a) {
       who,
       target,
       cardId: card.id,
+      attackDamage,
+      shieldOutcome,
       key: (s.lastEffect?.key || 0) + 1,
     },
 

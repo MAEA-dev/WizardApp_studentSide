@@ -15,6 +15,8 @@ import { Wizard } from "./Wizard";
 import { Stats } from "./PlayerStats";
 import { Book } from "./Spellbook";
 import { DamageFlash } from "../Animation/DamageFlash";
+import { CARD_AUDIO } from "../../../constants/audioManifest";
+import { playSfx } from "../../../services/audioService";
 import {
   effectsByCardId,
 } from "../Animation/effects";
@@ -220,13 +222,32 @@ export function Duel({
 
 
   useEffect(() => {
-    if (lastEffect?.key == null) return;
+    if (lastEffect?.key == null) {
+      previousEffectKey.current = null;
+      return;
+    }
 
     if (previousEffectKey.current === lastEffect.key) {
       return;
     }
 
     previousEffectKey.current = lastEffect.key;
+
+    const sounds = CARD_AUDIO[lastEffect.cardId];
+    if (sounds?.cast) {
+      playSfx(sounds.cast, { randomize: false });
+    }
+    if (sounds?.impact && lastEffect.attackDamage > 0) {
+      playSfx(sounds.impact, { randomize: false });
+    }
+    if (lastEffect.target === "me" && lastEffect.shieldOutcome) {
+      playSfx(
+        lastEffect.shieldOutcome === "absorb"
+          ? "shield_absorb"
+          : "shield_break",
+        { randomize: false }
+      );
+    }
 
     setSpellFlashKey(null);
     pendingPlayerDamage.current = false;
@@ -243,6 +264,9 @@ export function Duel({
     lastEffect?.key,
     lastEffect?.who,
     lastEffect?.cardId,
+    lastEffect?.attackDamage,
+    lastEffect?.shieldOutcome,
+    lastEffect?.target,
     isHealing,
     isOpponentDamageAttack,
   ]);

@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { recordBattleResult } from "../services/battleStatsService";
+import { playSfx } from "../services/audioService";
 
 const DEFAULT_WIZARD = {
   maxHp: 100,
@@ -306,6 +307,9 @@ export const useBattleSystem = ({
       setIsAnswerLocked(true);
 
       const isCorrect = choice === currentQuestion.answer;
+      playSfx(isCorrect ? "answer_correct" : "answer_wrong", {
+        randomize: false,
+      });
 
       if (isCorrect) {
         setShouldRevealAnswer(true);
@@ -432,7 +436,11 @@ export const useBattleSystem = ({
     }
 
     const timer = setTimeout(() => {
-      setTimeLeft((currentTime) => currentTime - 1);
+      const nextTimeLeft = timeLeft - 1;
+      playSfx(nextTimeLeft <= 5 ? "timer_tick_urgent" : "timer_tick", {
+        randomize: false,
+      });
+      setTimeLeft(nextTimeLeft);
     }, 1000);
 
     return () => clearTimeout(timer);

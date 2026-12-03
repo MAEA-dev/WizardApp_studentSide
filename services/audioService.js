@@ -1,6 +1,7 @@
 // services/audioService.js  — starting point, NOT yet run inside your app.
 // Install first:  npx expo install expo-audio
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
+import { Asset } from "expo-asset";
 import {
   MUSIC, AMBIENCE, SFX, SFX_VARIANTS,
   EFFECT_AUDIO, CARD_AUDIO, MONSTER_AUDIO, STAGE_AUDIO,
@@ -16,6 +17,7 @@ const VOICES = 3;                        // overlapping copies allowed per sound
 
 export async function initAudio() {
   await setAudioModeAsync({ playsInSilentMode: true });
+  preloadSfx(["ui_tap"]);
 }
 
 /* ---------- looping slots (music / ambience) ---------- */
@@ -50,9 +52,9 @@ export const playAmbience = (id) => startLoop(ambience, id, AMBIENCE[id], vol.am
 export const stopAmbience = () => stopSlot(ambience);
 
 /* ---------- one-shot effects ---------- */
-export function playSfx(baseId, { volume = 1, delay = 0 } = {}) {
+export function playSfx(baseId, { volume = 1, delay = 0, randomize = true } = {}) {
   // round-robin: hits, taps, hurt cries... pick randomly so they never sound machine-gunned
-  const alts = SFX_VARIANTS[baseId];
+  const alts = randomize ? SFX_VARIANTS[baseId] : null;
   const id = alts ? [baseId, ...alts][Math.floor(Math.random() * (alts.length + 1))] : baseId;
   const source = SFX[id];
   if (!source) {
@@ -69,7 +71,9 @@ export function playSfx(baseId, { volume = 1, delay = 0 } = {}) {
     let p = pool.players[i];
     if (!p) p = pool.players[i] = createAudioPlayer(source);
     p.volume = muted ? 0 : Math.min(1, vol.sfx * volume);
-    await p.seekTo(0);                   // expo-audio does not rewind by itself
+    if (p.currentTime > 0 || p.playing) {
+      await p.seekTo(0);                 // expo-audio does not rewind by itself
+    }
     p.play();
   };
   const play = () => {
@@ -90,13 +94,37 @@ export function playStinger(id, duckMs = 4500) {
 }
 
 /** Pre-create players so the first hit has no latency (call on battle mount). */
-export function preloadSfx(ids) {
+export function preloadSfx(ids, { voices = VOICES } = {}) {
   ids.forEach((id) => {
     [id, ...(SFX_VARIANTS[id] || [])].forEach((v) => {
-      if (!SFX[v] || pools.has(v)) return;
-      pools.set(v, { players: [createAudioPlayer(SFX[v])], next: 0 });
+      if (!SFX[v]) return;
+
+      let pool = pools.get(v);
+      if (!pool) {
+        pool = { players: [], next: 0 };
+        pools.set(v, pool);
+      }
+
+      while (pool.players.length < voices) {
+        pool.players.push(createAudioPlayer(SFX[v]));
+      }
     });
   });
+}
+
+export async function preloadSfxAssets(ids) {
+  const sources = [
+    ...new Set(
+      ids.flatMap((id) =>
+        [id, ...(SFX_VARIANTS[id] || [])]
+          .filter((soundId) => SFX[soundId])
+          .map((soundId) => SFX[soundId])
+      )
+    ),
+  ];
+  await Promise.all(
+    sources.map((source) => Asset.fromModule(source).downloadAsync())
+  );
 }
 
 /* ---------- game helpers ---------- */

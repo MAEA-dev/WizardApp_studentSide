@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { playStinger } from "../services/audioService";
+import { playSfx, playStinger } from "../services/audioService";
 
 const DEFAULT_MODAL = {
   visible: false,
@@ -264,6 +264,9 @@ export const useLessonFlow = (lesson, options = {}) => {
       if (!isQuestionStep || selectedAnswer) return;
 
       const isCorrect = choice === currentStep.answer;
+      playSfx(isCorrect ? "lesson_correct" : "lesson_wrong", {
+        randomize: false,
+      });
 
       setSelectedAnswers((prev) => ({
         ...prev,
