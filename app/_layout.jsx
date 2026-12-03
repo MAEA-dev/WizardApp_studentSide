@@ -12,7 +12,14 @@ import { Asset } from "expo-asset";
 import { LoaderProvider } from "../context/LoaderContext";
 import { IMAGE_ASSETS } from "../constants/preloadAssets";
 import { auth } from "../services/firebaseConfig";
-import { initAudio, playMusic, stopAll, stopMusic } from "../services/audioService";
+import {
+  initAudio,
+  playAmbience,
+  playMusic,
+  stopAll,
+  stopAmbience,
+  stopMusic,
+} from "../services/audioService";
 
 import {
   Fredoka_600SemiBold,
@@ -46,6 +53,7 @@ export default function RootLayout() {
   const router = useRouter();
   const segments = useSegments();
   const routeGroup = segments[0];
+  const routeName = segments[1];
   const connectivityLogoutInProgress = useRef(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
 
@@ -94,6 +102,28 @@ export default function RootLayout() {
       stopMusic();
     }
   }, [routeGroup]);
+
+  useEffect(() => {
+    playAmbience("amb_forest", "base");
+
+    const isBattleRoute =
+      routeGroup === "dungeon-battle" || routeGroup === "pvp";
+    const isGardenRoute =
+      routeGroup === "subjects" ||
+      (routeGroup === "(tabs)" &&
+        ["home", "lessons", "leaderboard"].includes(routeName));
+    const sceneAmbience = isBattleRoute
+      ? "amb_lair"
+      : isGardenRoute
+        ? "amb_garden"
+        : null;
+
+    if (sceneAmbience) {
+      playAmbience(sceneAmbience, "scene");
+    } else {
+      stopAmbience("scene");
+    }
+  }, [routeGroup, routeName]);
 
   const isAppReady = assetsLoaded && (fontsLoaded || fontError);
 
