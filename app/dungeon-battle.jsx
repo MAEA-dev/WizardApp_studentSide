@@ -28,6 +28,14 @@ export default function DungeonBattleRoute() {
   const [progressLoading, setProgressLoading] = useState(true);
   const [progressError, setProgressError] = useState(null);
 
+  const musicId = selectedStage
+    ? STAGE_AUDIO[selectedStage.id]?.music
+    : "bgm_dungeon_select";
+
+  React.useEffect(() => {
+    if (musicId) playMusic(musicId);
+  }, [musicId]);
+
   React.useEffect(() => {
     let active = true;
 
@@ -59,7 +67,6 @@ export default function DungeonBattleRoute() {
   }, []);
 
   const handleStageSelect = (stage) => {
-    playMusic(STAGE_AUDIO[stage.id].music);
     setSelectedStage(stage);
   };
 

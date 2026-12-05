@@ -1,5 +1,4 @@
 import {
-  Alert,
   View,
   Text,
   StyleSheet,
@@ -10,11 +9,10 @@ import { TouchableOpacity } from "../components/shared/AudioTouchable";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 
 import { Fonts } from "../constants/Fonts";
 import { auth } from "../services/firebaseConfig";
-import { prepareStudentAfterLogin } from "../services/studentDataService";
 import WizardMessageModal from "../components/shared/wizardMessageModal";
 
 export default function Index() {
@@ -28,25 +26,9 @@ export default function Index() {
     let active = true;
     const unsubscribe = onAuthStateChanged(
       auth,
-      async (user) => {
+      (user) => {
         if (user) {
-          try {
-            await prepareStudentAfterLogin();
-            if (active) router.replace("/(tabs)/home");
-          } catch (error) {
-            const stillSignedIn = auth.currentUser?.uid === user.uid;
-            if (stillSignedIn) await signOut(auth).catch(() => {});
-            if (active) {
-              router.replace("/(auth)/loginScreen");
-              if (stillSignedIn) {
-                Alert.alert(
-                  "Connection required",
-                  error?.message ||
-                    "Connect to the internet before entering the app."
-                );
-              }
-            }
-          }
+          if (active) router.replace("/(tabs)/home");
           return;
         }
 

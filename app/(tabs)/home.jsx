@@ -4,6 +4,7 @@ import {
   View,
   Text,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 
 import React, { useEffect, useState } from "react";
@@ -18,11 +19,34 @@ import HomeHeader from "../../components/home/HomeHeader";
 import ExpProgressCard from "../../components/home/ExpProgressCard";
 import StatsRow from "../../components/home/StatsRow";
 import WizardAvatar from "../../components/home/WizardAvatar";
+import CharacterPartSlots from "../../components/home/CharacterPartSlots";
 import DailyTaskCard from "../../components/home/DailyTaskCard";
-import HomeMenu from "../../components/home/HomeMenu";
-import HomeMenuModal from "../../components/home/menuModal/HomeMenuModal";
 import WizardMessage from "../../components/shared/wizardModal";
 import HomeStatAllocationModal from "../../components/home/HomeStatAllocationModal";
+import RobeSelectorModal from "../../components/home/RobeSelectorModal";
+import PartSelectorModal from "../../components/home/PartSelectorModal";
+import {
+  AURAS,
+  CHARACTER_PART_PRICES,
+  getOwnedCharacterPartId,
+  getOwnedCharacterParts,
+  getAura,
+  getHair,
+  getRobe,
+  getSpellbook,
+  HAIR_CATEGORIES,
+  HAIR_PARTS,
+  ICE_SPELLBOOK_ID,
+  NO_SPELLBOOK_ID,
+  SPELLBOOKS,
+} from "../../data/characterParts";
+import {
+  equipAura,
+  equipHair,
+  equipRobe,
+  equipSpellbook,
+  purchaseCharacterPart,
+} from "../../services/characterCustomizationService";
 
 import {
   getTodayKey,
@@ -37,7 +61,6 @@ const Home = () => {
     student,
 
     dailyTask,
-    menuItems,
 
     level,
     xp,
@@ -54,9 +77,70 @@ const Home = () => {
     isHomeReady,
   } = useHomeData();
 
-  const [activeMenuModal, setActiveMenuModal] = useState(null);
   const [showStatModal, setShowStatModal] = useState(false);
   const [showDailyRewardModal, setShowDailyRewardModal] = useState(false);
+  const [robeSelectorVisible, setRobeSelectorVisible] = useState(false);
+  const [savingRobeId, setSavingRobeId] = useState(null);
+  const [auraSelectorVisible, setAuraSelectorVisible] = useState(false);
+  const [hairSelectorVisible, setHairSelectorVisible] = useState(false);
+  const [spellbookSelectorVisible, setSpellbookSelectorVisible] = useState(false);
+  const [savingAuraId, setSavingAuraId] = useState(null);
+  const [savingHairId, setSavingHairId] = useState(null);
+  const [savingSpellbookId, setSavingSpellbookId] = useState(null);
+  const [purchasingPartId, setPurchasingPartId] = useState(null);
+  const [newlyEquippedParts, setNewlyEquippedParts] = useState({});
+  const ownedCharacterParts = getOwnedCharacterParts(student);
+  const selectedRobeId = getOwnedCharacterPartId(
+    student,
+    "robe",
+    student?.equippedParts?.robeId
+  );
+  const selectedAuraId = getOwnedCharacterPartId(
+    student,
+    "aura",
+    student?.equippedParts?.auraId
+  );
+  const selectedHairId = getOwnedCharacterPartId(
+    student,
+    "hair",
+    student?.equippedParts?.hairId
+  );
+  const selectedSpellbookId = getOwnedCharacterPartId(
+    student,
+    "spellbook",
+    student?.equippedParts?.spellbookId
+  );
+
+  const markNewlyEquipped = (partKey, previousId, nextId) => {
+    if (previousId === nextId) return;
+    setNewlyEquippedParts((current) => ({ ...current, [partKey]: nextId }));
+  };
+
+  const clearNewlyEquipped = (partKey) => {
+    setNewlyEquippedParts((current) => {
+      const next = { ...current };
+      delete next[partKey];
+      return next;
+    });
+  };
+
+  const handleGearPurchase = async (slot, partId) => {
+    if (purchasingPartId) return;
+
+    setPurchasingPartId(partId);
+
+    try {
+      const result = await purchaseCharacterPart(slot, partId);
+      setStudent(result.student);
+    } catch (purchaseError) {
+      Alert.alert(
+        "Unable to buy gear",
+        purchaseError?.message || "Please try again."
+      );
+    } finally {
+      setPurchasingPartId(null);
+    }
+  };
 
   useEffect(() => {
     if (!isHomeReady || !student) return;
@@ -86,14 +170,6 @@ const Home = () => {
     router.push("/lessons");
   };
 
-  const handleMenuPress = (item) => {
-    setActiveMenuModal(item.id);
-  };
-
-  const closeMenuModal = () => {
-    setActiveMenuModal(null);
-  };
-
   const handleCloseDailyRewardModal = async () => {
     try {
       setShowDailyRewardModal(false);
@@ -112,6 +188,74 @@ const Home = () => {
 
   const handleStudentUpdated = async () => {
     await refreshStudent();
+  };
+
+  const handleRobeSelect = async (robeId) => {
+    if (savingRobeId) return;
+
+    setSavingRobeId(robeId);
+
+    try {
+      const result = await equipRobe(robeId);
+      setStudent(result.student);
+      markNewlyEquipped("robe", selectedRobeId, robeId);
+      setRobeSelectorVisible(false);
+    } catch (error) {
+      Alert.alert(
+        "Unable to equip robe",
+        error?.message || "Please try again."
+      );
+    } finally {
+      setSavingRobeId(null);
+    }
+  };
+
+  const handleAuraSelect = async (auraId) => {
+    if (savingAuraId) return;
+    setSavingAuraId(auraId);
+    try {
+      const result = await equipAura(auraId);
+      setStudent(result.student);
+      markNewlyEquipped("aura", selectedAuraId, auraId);
+      setAuraSelectorVisible(false);
+    } catch (error) {
+      Alert.alert("Unable to equip aura", error?.message || "Please try again.");
+    } finally {
+      setSavingAuraId(null);
+    }
+  };
+
+  const handleHairSelect = async (hairId) => {
+    if (savingHairId) return;
+    setSavingHairId(hairId);
+    try {
+      const result = await equipHair(hairId);
+      setStudent(result.student);
+      markNewlyEquipped("hair", selectedHairId, hairId);
+      setHairSelectorVisible(false);
+    } catch (error) {
+      Alert.alert("Unable to equip hair", error?.message || "Please try again.");
+    } finally {
+      setSavingHairId(null);
+    }
+  };
+
+  const handleSpellbookSelect = async (spellbookId) => {
+    if (savingSpellbookId) return;
+    setSavingSpellbookId(spellbookId);
+    try {
+      const result = await equipSpellbook(spellbookId);
+      setStudent(result.student);
+      markNewlyEquipped("spellbook", selectedSpellbookId, spellbookId);
+      setSpellbookSelectorVisible(false);
+    } catch (error) {
+      Alert.alert(
+        "Unable to equip spellbook",
+        error?.message || "Please try again."
+      );
+    } finally {
+      setSavingSpellbookId(null);
+    }
   };
 
   return (
@@ -163,10 +307,43 @@ const Home = () => {
 
             <StatsRow stats={stats} layout={layout} />
 
-            <WizardAvatar
-              avatarId={student?.equippedSkin}
-                scale={layout.wizardScale}
-              />
+              <CharacterPartSlots
+                layout={layout}
+                hairLabel={getHair(selectedHairId).shortLabel}
+                robeLabel={getRobe(selectedRobeId).shortLabel}
+                spellbookLabel={getSpellbook(selectedSpellbookId).shortLabel}
+                auraLabel={getAura(selectedAuraId).shortLabel}
+                hairPart={getHair(selectedHairId)}
+                robePart={getRobe(selectedRobeId)}
+                spellbookPart={getSpellbook(selectedSpellbookId)}
+                spellbookIconSource={getSpellbook(selectedSpellbookId).iconSource}
+                auraPart={getAura(selectedAuraId)}
+                newlyEquippedParts={newlyEquippedParts}
+                onHairPress={() => {
+                  clearNewlyEquipped("hair");
+                  setHairSelectorVisible(true);
+                }}
+                onRobePress={() => {
+                  clearNewlyEquipped("robe");
+                  setRobeSelectorVisible(true);
+                }}
+                onSpellbookPress={() => {
+                  clearNewlyEquipped("spellbook");
+                  setSpellbookSelectorVisible(true);
+                }}
+                onAuraPress={() => {
+                  clearNewlyEquipped("aura");
+                  setAuraSelectorVisible(true);
+                }}
+              >
+                <WizardAvatar
+                  scale={layout.wizardScale * 0.75}
+                  hairId={selectedHairId}
+                  robeId={selectedRobeId}
+                  auraId={selectedAuraId}
+                  spellbookId={selectedSpellbookId}
+                />
+              </CharacterPartSlots>
 
             <DailyTaskCard
               task={dailyTask}
@@ -174,23 +351,93 @@ const Home = () => {
               onPress={handleDailyTaskPress}
             />
 
-            <HomeMenu
-              items={menuItems}
-              layout={layout}
-              onMenuPress={handleMenuPress}
-            />
-
             {syncing && (
               <Text style={styles.syncText}>Syncing latest progress...</Text>
             )}
           </View>
 
-          <HomeMenuModal
-            visible={!!activeMenuModal}
-            type={activeMenuModal}
-            onClose={closeMenuModal}
-            student={student}
-            onStudentUpdated={setStudent}
+          <RobeSelectorModal
+            visible={robeSelectorVisible}
+            selectedRobeId={selectedRobeId}
+            savingRobeId={savingRobeId}
+            purchasingId={purchasingPartId}
+            ownedIds={ownedCharacterParts.robe}
+            gold={student?.gold}
+            price={CHARACTER_PART_PRICES.robe}
+            onSelect={handleRobeSelect}
+            onPurchase={(partId) => handleGearPurchase("robe", partId)}
+            onClose={() => {
+              if (!savingRobeId && !purchasingPartId) {
+                setRobeSelectorVisible(false);
+              }
+            }}
+          />
+
+          <PartSelectorModal
+            visible={auraSelectorVisible}
+            title="CHOOSE YOUR AURA"
+            subtitle="Select an aura for your wizard"
+            parts={AURAS}
+            selectedId={selectedAuraId}
+            savingId={savingAuraId}
+            purchasingId={purchasingPartId}
+            ownedIds={ownedCharacterParts.aura}
+            gold={student?.gold}
+            price={CHARACTER_PART_PRICES.aura}
+            onSelect={handleAuraSelect}
+            onPurchase={(partId) => handleGearPurchase("aura", partId)}
+            onClose={() => {
+              if (!savingAuraId && !purchasingPartId) {
+                setAuraSelectorVisible(false);
+              }
+            }}
+          />
+
+          <PartSelectorModal
+            visible={hairSelectorVisible}
+            title="CHOOSE YOUR HAIR"
+            subtitle="Select a style for your wizard"
+            parts={HAIR_PARTS}
+            categoryTabs={HAIR_CATEGORIES}
+            selectedId={selectedHairId}
+            savingId={savingHairId}
+            purchasingId={purchasingPartId}
+            ownedIds={ownedCharacterParts.hair}
+            gold={student?.gold}
+            price={CHARACTER_PART_PRICES.hair}
+            onSelect={handleHairSelect}
+            onPurchase={(partId) => handleGearPurchase("hair", partId)}
+            onClose={() => {
+              if (!savingHairId && !purchasingPartId) {
+                setHairSelectorVisible(false);
+              }
+            }}
+          />
+
+          <PartSelectorModal
+            visible={spellbookSelectorVisible}
+            title="CHOOSE YOUR SPELLBOOK"
+            subtitle="Select a spellbook for your wizard"
+            parts={SPELLBOOKS.filter(
+              (spellbook) =>
+                spellbook.id !== NO_SPELLBOOK_ID &&
+                spellbook.id !== ICE_SPELLBOOK_ID
+            )}
+            selectedId={selectedSpellbookId}
+            savingId={savingSpellbookId}
+            purchasingId={purchasingPartId}
+            ownedIds={ownedCharacterParts.spellbook}
+            gold={student?.gold}
+            price={CHARACTER_PART_PRICES.spellbook}
+            onSelect={handleSpellbookSelect}
+            onPurchase={(partId) =>
+              handleGearPurchase("spellbook", partId)
+            }
+            onClose={() => {
+              if (!savingSpellbookId && !purchasingPartId) {
+                setSpellbookSelectorVisible(false);
+              }
+            }}
           />
 
           <WizardMessage

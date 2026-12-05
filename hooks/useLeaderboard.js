@@ -19,12 +19,16 @@ export const useLeaderboard = () => {
     setLoading(true);
     setError(null);
 
-    try {
-      if (!uid) {
-        throw new Error("Sign in to view the leaderboard.");
-      }
+    if (!uid) {
+      setLeaderboard([]);
+      setGradeLevel(null);
+      setError("Sign in to view the leaderboard.");
+      setLoading(false);
+      return;
+    }
 
-      const results = await getLeaderboardForMode(selectedMode);
+    try {
+      const results = await getLeaderboardForMode(selectedMode, uid);
       if (requestId === requestIdRef.current) {
         setLeaderboard(results.leaderboard);
         setGradeLevel(results.gradeLevel);

@@ -31,7 +31,13 @@ export default function App() {
   const {
     phase,
     status,
+    winnerAnnouncement,
+    dismissWinnerAnnouncement,
     opponentAvatarId,
+    opponentHairId,
+    opponentRobeId,
+    opponentAuraId,
+    opponentSpellbookId,
     opponentUsername,
 
   
@@ -124,6 +130,10 @@ export default function App() {
             leave={leave}
             surrender={surrender}
             opponentAvatarId={opponentAvatarId}
+            opponentHairId={opponentHairId}
+            opponentRobeId={opponentRobeId}
+            opponentAuraId={opponentAuraId}
+            opponentSpellbookId={opponentSpellbookId}
             opponentUsername={displayOpponentUsername}
             rematch={rematch}
 
@@ -160,6 +170,26 @@ export default function App() {
                   <Text style={st.modalButtonText}>Yes</Text>
                 </Pressable>
               </View>
+            </View>
+          </View>
+        </Modal>
+
+        <Modal
+          visible={!!winnerAnnouncement}
+          transparent
+          animationType="fade"
+          onRequestClose={dismissWinnerAnnouncement}
+        >
+          <View style={st.modalBackdrop}>
+            <View style={st.modalCard}>
+              <Text style={st.modalTitle}>Victory!</Text>
+              <Text style={st.modalMessage}>{winnerAnnouncement}</Text>
+              <Pressable
+                style={[st.modalButton, st.modalSingleButton]}
+                onPress={dismissWinnerAnnouncement}
+              >
+                <Text style={st.modalButtonText}>OK</Text>
+              </Pressable>
             </View>
           </View>
         </Modal>

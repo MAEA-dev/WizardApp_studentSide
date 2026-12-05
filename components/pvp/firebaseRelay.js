@@ -13,6 +13,16 @@ import {
   DEFAULT_WIZARD_AVATAR,
   getWizardAvatarId,
 } from "../../constants/wizardAvatars";
+import {
+  DEFAULT_AURA_ID,
+  DEFAULT_HAIR_ID,
+  DEFAULT_ROBE_ID,
+  DEFAULT_SPELLBOOK_ID,
+  getAuraId,
+  getHairId,
+  getRobeId,
+  getSpellbookId,
+} from "../../data/characterParts";
 
 import { rtdb } from "../../services/firebaseConfig";
 
@@ -59,6 +69,12 @@ export async function connectToRoom(room, callbacks) {
 
   const playerId = createId();
   const avatarId = getWizardAvatarId(callbacks.avatarId);
+  const hairId = getHairId(callbacks.hairId || DEFAULT_HAIR_ID);
+  const robeId = getRobeId(callbacks.robeId || DEFAULT_ROBE_ID);
+  const auraId = getAuraId(callbacks.auraId || DEFAULT_AURA_ID);
+  const spellbookId = getSpellbookId(
+    callbacks.spellbookId || DEFAULT_SPELLBOOK_ID
+  );
   const username = String(callbacks.username || "").trim();
 
   // The player's Firestore profile stats.
@@ -99,6 +115,10 @@ export async function connectToRoom(room, callbacks) {
         id: playerId,
         username,
         avatarId,
+        hairId,
+        robeId,
+        auraId,
+        spellbookId,
 
         // Save profile stats with this player's room entry.
         stats: playerStats,
@@ -369,6 +389,18 @@ export async function connectToRoom(room, callbacks) {
       const rivalAvatarId = getWizardAvatarId(
         rival?.avatarId || DEFAULT_WIZARD_AVATAR,
       );
+      const rivalHairId = getHairId(
+        rival?.hairId || DEFAULT_HAIR_ID
+      );
+      const rivalRobeId = getRobeId(
+        rival?.robeId || DEFAULT_ROBE_ID
+      );
+      const rivalAuraId = getAuraId(
+        rival?.auraId || DEFAULT_AURA_ID
+      );
+      const rivalSpellbookId = getSpellbookId(
+        rival?.spellbookId || DEFAULT_SPELLBOOK_ID
+      );
 
       const rivalUsername =
         typeof rival?.username === "string" && rival.username.trim()
@@ -379,6 +411,10 @@ export async function connectToRoom(room, callbacks) {
       const rivalStats = normalizeStats(rival?.stats);
 
       callbacks.onOpponentAvatar?.(rivalAvatarId);
+      callbacks.onOpponentHair?.(rivalHairId);
+      callbacks.onOpponentRobe?.(rivalRobeId);
+      callbacks.onOpponentAura?.(rivalAuraId);
+      callbacks.onOpponentSpellbook?.(rivalSpellbookId);
       callbacks.onOpponentUsername?.(rivalUsername);
       callbacks.onOpponentStats?.(rivalStats);
 
@@ -402,6 +438,10 @@ export async function connectToRoom(room, callbacks) {
           callbacks.onStart?.({
             first: slot === "player1",
             avatarId: rivalAvatarId,
+            hairId: rivalHairId,
+            robeId: rivalRobeId,
+            auraId: rivalAuraId,
+            spellbookId: rivalSpellbookId,
             username: rivalUsername,
             opponentStats: rivalStats,
           });

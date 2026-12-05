@@ -49,6 +49,7 @@ export const useBattleSystem = ({
   wizardAttackEffect = "waterBlast",
   monsterAttackEffect = "poisonBlast",
   paused = false,
+  beforeRecordBattleResult,
 }) => {
   const nextQuestionTimeoutRef = useRef(null);
   const skillEffectTimeoutRef = useRef(null);
@@ -402,19 +403,32 @@ export const useBattleSystem = ({
     }
 
     hasRecordedResultRef.current = true;
+    const battleId = battleIdRef.current;
 
-    recordBattleResult({
-      result: battleStatus,
-      enemy,
-      battleType,
-      battleId: battleIdRef.current,
-    }).catch((error) => {
+    const saveResult = async () => {
+      if (battleStatus === "won" && beforeRecordBattleResult) {
+        try {
+          await beforeRecordBattleResult();
+        } catch (error) {
+          console.warn("Pre-result save failed:", error);
+        }
+      }
+
+      await recordBattleResult({
+        result: battleStatus,
+        enemy,
+        battleType,
+        battleId,
+      });
+    };
+
+    saveResult().catch((error) => {
       console.error("Record battle result error:", error);
       setBattleRecordError(
         error?.message || "Your battle result could not be saved."
       );
     });
-  }, [battleStatus, battleType, enemy]);
+  }, [battleStatus, battleType, enemy, beforeRecordBattleResult]);
 
   useEffect(() => {
     resetBattle();

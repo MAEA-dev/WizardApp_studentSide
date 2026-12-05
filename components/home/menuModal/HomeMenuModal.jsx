@@ -13,7 +13,6 @@ import { TouchableOpacity } from "../../shared/AudioTouchable";
 import { Fonts } from "../../../constants/Fonts";
 import { homeMenuModalData } from "../../../data/homeMenuModalData";
 import { shopItems } from "../../../data/shopItems";
-import { useBattleStats } from "../../../hooks/useBattleStats";
 import { useInventory } from "../../../hooks/useInventory";
 import MenuModalHeader from "./MenuModalHeader";
 import MenuModalSection from "./MenuModalSection";
@@ -37,18 +36,6 @@ export default function HomeMenuModal({
   } = useInventory({
     student,
     onStudentUpdated,
-  });
-
-  const {
-    overall,
-    pve,
-    pvp,
-    history,
-    loading,
-    error,
-    refresh,
-  } = useBattleStats({
-    enabled: visible && type === "history",
   });
 
   const [activeSectionId, setActiveSectionId] = useState(null);
@@ -122,70 +109,10 @@ export default function HomeMenuModal({
       }));
     }
 
-    if (type !== "history") {
-      return content.sections;
-    }
-
-    return content.sections.map((section) => {
-      if (section.id === "battle-history") {
-        return {
-          ...section,
-          items: history.map((entry, index) => {
-            const date =
-              entry.timestamp?.toDate?.() ||
-              (entry.timestamp
-                ? new Date(entry.timestamp)
-                : null);
-
-            const formattedDate =
-              date && !Number.isNaN(date.getTime())
-                ? date.toLocaleString()
-                : "Date unavailable";
-
-            const battleLabel =
-              entry.battleType === "pvp" ? "PvP" : "Dungeon";
-
-            return {
-              id: entry.id || `${entry.result}-${index}`,
-              title: `${
-                entry.result === "won" ? "Victory" : "Defeat"
-              } — ${entry.enemy || "Monster"}`,
-              description: `${battleLabel} • ${formattedDate}`,
-              status: entry.result === "won" ? "WON" : "LOST",
-            };
-          }),
-        };
-      }
-
-      if (section.id === "win-rate") {
-        const categories = [
-          ["Overall", overall],
-          ["PvE", pve],
-          ["PvP", pvp],
-        ];
-
-        return {
-          ...section,
-          items: categories
-            .filter(([, stats]) => stats.totalBattles > 0)
-            .map(([label, stats]) => ({
-              id: label.toLowerCase(),
-              title: label,
-              description: `${stats.wins} wins · ${stats.losses} losses`,
-              status: `${stats.winRate}%`,
-            })),
-        };
-      }
-
-      return section;
-    });
+    return content.sections;
   }, [
     content,
-    history,
     inventory.skins,
-    overall,
-    pve,
-    pvp,
     purchasingItemId,
     student,
     type,
@@ -332,9 +259,6 @@ export default function HomeMenuModal({
                 onBuyPress={handleBuyPress}
                 onEquipPress={handleEquipPress}
                 equippingItemId={equippingItemId}
-                loading={type === "history" && loading}
-                error={type === "history" ? error : null}
-                onRefresh={refresh}
               />
             )}
           </View>

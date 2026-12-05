@@ -10,18 +10,24 @@ export default function SpriteSheet({
   fps = 6,
   scale = 1,
   loop = true,
+  paused = false,
   onComplete,
+  layers = [],
+  imageStyle,
 }) {
   const [frameIndex, setFrameIndex] = useState(0);
   const timeoutRef = useRef(null);
   const currentFrameRef = useRef(0);
   const onCompleteRef = useRef(onComplete);
+  const sources = [source, ...layers].filter(Boolean);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
   useEffect(() => {
+    if (paused || !source) return undefined;
+
     let completed = false;
     const frameSpeed = 1000 / fps;
 
@@ -54,7 +60,7 @@ export default function SpriteSheet({
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [source, frameCount, fps, loop]);
+  }, [source, frameCount, fps, loop, paused]);
 
   return (
     <View
@@ -66,19 +72,28 @@ export default function SpriteSheet({
         },
       ]}
     >
-      <Image
-        source={source}
-        style={{
-          width: frameWidth * frameCount * scale,
-          height: frameHeight * scale,
-          transform: [
+      {sources.map((imageSource, index) => (
+        <Image
+          key={index}
+          source={imageSource}
+          style={[
             {
-              translateX: -frameIndex * frameWidth * scale,
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: frameWidth * frameCount * scale,
+              height: frameHeight * scale,
+              transform: [
+                {
+                  translateX: -frameIndex * frameWidth * scale,
+                },
+              ],
             },
-          ],
-        }}
-        resizeMode="stretch"
-      />
+            imageStyle,
+          ]}
+          resizeMode="stretch"
+        />
+      ))}
     </View>
   );
 }

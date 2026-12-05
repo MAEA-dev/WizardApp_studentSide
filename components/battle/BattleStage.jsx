@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import {
   ImageBackground,
@@ -9,11 +9,18 @@ import {
 
 import SpriteAnimator from "./SpriteAnimator";
 import SkillEffect from "./skillEffect";
+import { HitShake } from "../pvp/Animation/HitShake";
 import {Fonts} from "../../constants/Fonts"
 import {
   DEFAULT_WIZARD_AVATAR,
   getWizardAvatar,
 } from "../../constants/wizardAvatars";
+import {
+  getAura,
+  getHair,
+  getRobe,
+  getSpellbook,
+} from "../../data/characterParts";
 
 import {
   monsterSprites,
@@ -27,6 +34,10 @@ const BattleStage = ({
   wizardHpPercent,
   monsterHpPercent,
   wizardAvatarId = DEFAULT_WIZARD_AVATAR,
+  wizardRobeId,
+  wizardHairId,
+  wizardAuraId,
+  wizardSpellbookId,
   monsterAnimations,
   monsterFlipped = false,
   monsterScale,
@@ -41,12 +52,35 @@ const BattleStage = ({
   skillEffectTarget,
   onSkillEffectFinish,
 }) => {
+  const [wizardDamageCount, setWizardDamageCount] = useState(0);
+  const previousWizardHp = useRef(wizardHp);
+
+  useEffect(() => {
+    if (wizardHp < previousWizardHp.current) {
+      setWizardDamageCount((count) => count + 1);
+    }
+
+    previousWizardHp.current = wizardHp;
+  }, [wizardHp]);
+
   const equippedAvatar = getWizardAvatar(wizardAvatarId);
+  const robeSource = getRobe(wizardRobeId).source;
+  const hairSource = getHair(wizardHairId).source;
+  const aura = getAura(wizardAuraId);
+  const spellbook = getSpellbook(wizardSpellbookId);
+  const spellbookSource = spellbook.source;
+  const isWizardCasting = wizardAction === "attack";
   const wizardAnimations = Object.fromEntries(
     Object.entries(equippedAvatar.animations).map(([action, animation]) => [
       action,
       {
         ...animation,
+        layers: [
+          ...(animation.layers || []),
+          robeSource,
+          hairSource,
+          spellbookSource,
+        ].filter(Boolean),
         frameWidth: 128,
         frameHeight: 128,
         loop: action === "idle",
@@ -119,19 +153,61 @@ const BattleStage = ({
 
         <View style={styles.battleField}>
           <View style={styles.characterBox}>
-            <SpriteAnimator
-              animations={wizardAnimations}
-              action={displayedWizardAction}
-              width={128}
-              height={128}
-              scale={0.9}
-              fps={7}
-              onAnimationFinish={(finishedAction) => {
-                if (finishedAction !== "defeat") {
-                  setWizardAction("idle");
-                }
-              }}
-            />
+            <HitShake
+              hits={wizardDamageCount}
+              style={styles.hitShakeLayer}
+            >
+              {aura.source && (
+                <SpriteAnimator
+                  animations={{
+                    idle: {
+                      source: aura.source,
+                      frameCount: aura.frameCount,
+                      frameWidth: aura.frameWidth,
+                      frameHeight: aura.frameHeight,
+                      fps: aura.fps,
+                      loop: true,
+                    },
+                  }}
+                  action="idle"
+                  width={aura.frameWidth}
+                  height={aura.frameHeight}
+                  scale={0.85}
+                  paused={isWizardCasting}
+                  style={styles.auraBehind}
+                />
+              )}
+              <SpriteAnimator
+                animations={wizardAnimations}
+                action={displayedWizardAction}
+                width={128}
+                height={128}
+                scale={0.7}
+                paused={isWizardCasting}
+                fps={7}
+                onAnimationFinish={(finishedAction) => {
+                  if (finishedAction !== "defeat") {
+                    setWizardAction("idle");
+                  }
+                }}
+              />
+            </HitShake>
+            {isWizardCasting && (
+              <SpriteAnimator
+                animations={{
+                  cast: {
+                    ...spellbook.castingCircle,
+                    loop: false,
+                  },
+                }}
+                action="cast"
+                width={spellbook.castingCircle.frameWidth}
+                height={spellbook.castingCircle.frameHeight}
+                scale={0.85}
+                style={styles.castingCircle}
+                onAnimationFinish={() => setWizardAction("idle")}
+              />
+            )}
             {skillEffect && skillEffectTarget === "left" && (
               <SkillEffect
                 visible
@@ -264,5 +340,26 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
     zIndex: 10,
+  },
+
+  hitShakeLayer: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+
+  auraBehind: {
+    position: "absolute",
+    top: 24,
+    alignSelf: "center",
+    zIndex: 0,
+    transform: [{ scaleX: 1.15 }, { scaleY: 0.8 }],
+  },
+
+  castingCircle: {
+    position: "absolute",
+    top: 26,
+    alignSelf: "center",
+    zIndex: 15,
   },
 });

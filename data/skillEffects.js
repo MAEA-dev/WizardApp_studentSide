@@ -79,4 +79,28 @@ export const skillEffects = {
     fps: 14,
     loop: false,
   },
+  thornyEarthSpike: {
+    source: require("../assets/images/skillEffect/tornyEarthSpike.png"),
+    frameCount: 5,
+    frameWidth: 128,
+    frameHeight: 128,
+    fps: 14,
+    loop: false,
+  },
+  lightburst: {
+    source: require("../assets/images/skillEffect/lightburst.png"),
+    frameCount: 5,
+    frameWidth: 128,
+    frameHeight: 128,
+    fps: 14,
+    loop: false,
+  },
+  tornado: {
+    source: require("../assets/images/skillEffect/tornado.png"),
+    frameCount: 5,
+    frameWidth: 128,
+    frameHeight: 128,
+    fps: 14,
+    loop: false,
+  },
 };

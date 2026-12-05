@@ -21,6 +21,7 @@ import {
   effectsByCardId,
 } from "../Animation/effects";
 import { skillEffects } from "../../../data/skillEffects";
+import { CARDS } from "../battleConstants";
 
 export function Duel({
   s,
@@ -30,6 +31,10 @@ export function Duel({
   leave,
   surrender,
   opponentAvatarId,
+  opponentHairId,
+  opponentRobeId,
+  opponentAuraId,
+  opponentSpellbookId,
   opponentUsername,
 }) {
   const { height, width } = useWindowDimensions();
@@ -51,11 +56,9 @@ export function Duel({
   const previousEffectKey = useRef(null);
   const pendingPlayerDamage = useRef(false);
 
-  const nonDamageCards = ["heal", "shield", "ward"];
-
-  const isDamageCard =
-    !!lastEffect &&
-    !nonDamageCards.includes(lastEffect.cardId);
+  const isDamageCard = CARDS.some(
+    (card) => card.id === lastEffect?.cardId && card.dmg > 0
+  );
 
 
   useEffect(() => {
@@ -334,6 +337,10 @@ const handleOpponentAttackComplete = () => {
         {!hideOpponent && (
         <Wizard
           avatarId={opponentAvatarId}
+          hairId={opponentHairId}
+          robeId={opponentRobeId}
+          auraId={opponentAuraId}
+          spellbookId={opponentSpellbookId}
           hits={s.hits.opp}
           flip
           effect={opponentEffect}

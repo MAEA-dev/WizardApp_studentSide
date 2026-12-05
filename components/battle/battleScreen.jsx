@@ -18,8 +18,14 @@ import { getDungeonQuestionsByDifficulty } from "../../services/battleService";
 import { getStageDifficulty } from "../../data/dungeonDifficulty";
 import { STAGE_AUDIO } from "../../constants/audioManifest";
 import { Fonts } from "../../constants/Fonts";
-import { getWizardAvatar } from "../../constants/wizardAvatars";
 import { playStinger, stopMusic } from "../../services/audioService";
+import {
+  getAuraId,
+  getHairId,
+  getRobeId,
+  getSpellbook,
+  getSpellbookId,
+} from "../../data/characterParts";
 
 import WizardMessage from "../shared/wizardModal";
 import AnswerChoices from "./AnswerChoices";
@@ -38,6 +44,8 @@ const buildWizardStats = (student) => {
   };
 };
 
+const QUESTION_LOAD_TIMEOUT_MS = 20000;
+
 const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
   const {
     student,
@@ -48,6 +56,7 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
   const [questions, setQuestions] = useState([]);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
   const [questionsError, setQuestionsError] = useState(null);
+  const [questionLoadAttempt, setQuestionLoadAttempt] = useState(0);
   const [stageProgressError, setStageProgressError] = useState(null);
   const [stageReward, setStageReward] = useState(null);
   const [surrenderModalVisible, setSurrenderModalVisible] = useState(false);
@@ -68,15 +77,58 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
 
   const wizardStats = lockedStats || buildWizardStats(student);
 
+  const persistStageCompletion = useCallback(async () => {
+    if (!stage?.id || !onStageComplete || stageProgressSavedRef.current) {
+      return;
+    }
+
+    if (!stageProgressPromiseRef.current) {
+      stageProgressPromiseRef.current = Promise.resolve()
+        .then(() => onStageComplete(stage.id))
+        .then((completion) => {
+          stageProgressSavedRef.current = true;
+          setStageReward(
+            completion?.reward
+              ? { ...completion.reward, firstClear: completion.firstClear }
+              : null
+          );
+          setStageProgressError(null);
+        })
+        .catch((error) => {
+          setStageProgressError(
+            error?.message || "Dungeon floor progress could not be saved."
+          );
+          throw error;
+        })
+        .finally(() => {
+          stageProgressPromiseRef.current = null;
+        });
+    }
+
+    return stageProgressPromiseRef.current;
+  }, [onStageComplete, stage?.id]);
+
   useEffect(() => {
     let mounted = true;
 
     const loadQuestions = async () => {
+      let timeoutId;
       try {
         setLoadingQuestions(true);
         setQuestionsError(null);
 
-        const data = await getDungeonQuestionsByDifficulty(difficulty);
+        const data = await Promise.race([
+          getDungeonQuestionsByDifficulty(difficulty),
+          new Promise((_, reject) => {
+            timeoutId = setTimeout(() => {
+              const error = new Error(
+                "The question server took too long to respond. Check your connection and retry."
+              );
+              error.code = "app/question-load-timeout";
+              reject(error);
+            }, QUESTION_LOAD_TIMEOUT_MS);
+          }),
+        ]);
 
         if (mounted) {
           setQuestions(data);
@@ -91,6 +143,7 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
           );
         }
       } finally {
+        clearTimeout(timeoutId);
         if (mounted) {
           setLoadingQuestions(false);
         }
@@ -102,7 +155,7 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     return () => {
       mounted = false;
     };
-  }, [difficulty]);
+  }, [difficulty, questionLoadAttempt]);
 
   const {
     wizardHp,
@@ -149,47 +202,12 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     },
     battleType: "dungeon",
     enemy: stage?.monster?.name || "Monster",
+    beforeRecordBattleResult: persistStageCompletion,
     wizardAttackEffect:
-      getWizardAvatar(student?.equippedSkin).attackEffect || "waterBlast",
+      getSpellbook(student?.equippedParts?.spellbookId).attackEffect ||
+      "waterBlast",
     monsterAttackEffect: stage?.monster?.attackEffect || "poisonBlast",
   });
-
-  const persistStageCompletion = useCallback(async () => {
-    if (!stage?.id || !onStageComplete || stageProgressSavedRef.current) {
-      return;
-    }
-
-    if (!stageProgressPromiseRef.current) {
-      stageProgressPromiseRef.current = Promise.resolve()
-        .then(() => onStageComplete(stage.id))
-        .then((completion) => {
-          stageProgressSavedRef.current = true;
-          setStageReward(
-            completion?.reward
-              ? { ...completion.reward, firstClear: completion.firstClear }
-              : null
-          );
-          setStageProgressError(null);
-        })
-        .catch((error) => {
-          setStageProgressError(
-            error?.message || "Dungeon floor progress could not be saved."
-          );
-          throw error;
-        })
-        .finally(() => {
-          stageProgressPromiseRef.current = null;
-        });
-    }
-
-    return stageProgressPromiseRef.current;
-  }, [onStageComplete, stage?.id]);
-
-  useEffect(() => {
-    if (battleStatus === "won") {
-      persistStageCompletion().catch(() => {});
-    }
-  }, [battleStatus, persistStageCompletion]);
 
   useEffect(() => {
     if (battleStatus !== "won" && battleStatus !== "lost") return;
@@ -232,6 +250,11 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     resetBattle();
     await refreshStudent?.();
     onExitBattle?.();
+  };
+
+  const handleQuestionRetry = () => {
+    setQuestions([]);
+    setQuestionLoadAttempt((attempt) => attempt + 1);
   };
 
   const isVictory = battleStatus === "won";
@@ -296,6 +319,10 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
         wizardHpPercent={wizardHpPercent}
         monsterHpPercent={monsterHpPercent}
         wizardAvatarId={student?.equippedSkin}
+        wizardRobeId={getRobeId(student?.equippedParts?.robeId)}
+        wizardHairId={getHairId(student?.equippedParts?.hairId)}
+        wizardAuraId={getAuraId(student?.equippedParts?.auraId)}
+        wizardSpellbookId={getSpellbookId(student?.equippedParts?.spellbookId)}
         monsterAnimations={stage?.monster?.animations}
         monsterFlipped={stage?.monster?.flipped}
         monsterScale={stage?.monster?.scale}
@@ -343,8 +370,8 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
         title={getResultTitle()}
         message={getResultMessage()}
         type={getResultType()}
-        buttonText="BACK"
-        onClose={handleResultClose}
+        buttonText={questionsError ? "RETRY" : "BACK"}
+        onClose={questionsError ? handleQuestionRetry : handleResultClose}
       />
 
       <Modal

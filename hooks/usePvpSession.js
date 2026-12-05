@@ -13,6 +13,16 @@ import {
   DEFAULT_WIZARD_AVATAR,
   getWizardAvatarId,
 } from "../constants/wizardAvatars";
+import {
+  DEFAULT_AURA_ID,
+  DEFAULT_HAIR_ID,
+  DEFAULT_ROBE_ID,
+  getRobeId,
+  DEFAULT_SPELLBOOK_ID,
+  getAuraId,
+  getHairId,
+  getSpellbookId,
+} from "../data/characterParts";
 
 import { recordBattleResult } from "../services/battleStatsService";
 import { playStinger } from "../services/audioService";
@@ -48,9 +58,18 @@ export function usePvpSession() {
   const [status, setStatus] = useState("");
   const [surrenderPromptVisible, setSurrenderPromptVisible] = useState(false);
   const [rematchDialog, setRematchDialog] = useState(null);
+  const [winnerAnnouncement, setWinnerAnnouncement] = useState(null);
 
   const [opponentAvatarId, setOpponentAvatarId] = useState(
     DEFAULT_WIZARD_AVATAR
+  );
+  const [opponentHairId, setOpponentHairId] = useState(DEFAULT_HAIR_ID);
+  const [opponentRobeId, setOpponentRobeId] = useState(
+    DEFAULT_ROBE_ID
+  );
+  const [opponentAuraId, setOpponentAuraId] = useState(DEFAULT_AURA_ID);
+  const [opponentSpellbookId, setOpponentSpellbookId] = useState(
+    DEFAULT_SPELLBOOK_ID
   );
 
   const [opponentUsername, setOpponentUsername] = useState("Opponent");
@@ -209,6 +228,10 @@ export function usePvpSession() {
       });
 
       setOpponentAvatarId(DEFAULT_WIZARD_AVATAR);
+      setOpponentHairId(DEFAULT_HAIR_ID);
+      setOpponentRobeId(DEFAULT_ROBE_ID);
+      setOpponentAuraId(DEFAULT_AURA_ID);
+      setOpponentSpellbookId(DEFAULT_SPELLBOOK_ID);
       setOpponentUsername("Opponent");
 
       setOpponentStats(DEFAULT_STATS);
@@ -268,6 +291,10 @@ export function usePvpSession() {
     acceptedRematchRequestId.current = null;
 
     setOpponentAvatarId(DEFAULT_WIZARD_AVATAR);
+    setOpponentHairId(DEFAULT_HAIR_ID);
+    setOpponentRobeId(DEFAULT_ROBE_ID);
+    setOpponentAuraId(DEFAULT_AURA_ID);
+    setOpponentSpellbookId(DEFAULT_SPELLBOOK_ID);
     setOpponentUsername("Opponent");
 
     setOpponentStats(DEFAULT_STATS);
@@ -288,6 +315,14 @@ export function usePvpSession() {
       const playerAvatarId = getWizardAvatarId(
         student.equippedSkin
       );
+      const playerHairId = getHairId(student.equippedParts?.hairId);
+      const playerRobeId = getRobeId(
+        student.equippedParts?.robeId
+      );
+      const playerAuraId = getAuraId(student.equippedParts?.auraId);
+      const playerSpellbookId = getSpellbookId(
+        student.equippedParts?.spellbookId
+      );
 
    
       const playerStats = normalizeStats({
@@ -301,6 +336,10 @@ export function usePvpSession() {
       const currentRelay = await connectToRoom(room, {
    
         avatarId: playerAvatarId,
+        hairId: playerHairId,
+        robeId: playerRobeId,
+        auraId: playerAuraId,
+        spellbookId: playerSpellbookId,
         username,
 
 
@@ -309,6 +348,22 @@ export function usePvpSession() {
 
         onOpponentAvatar: (avatarId) => {
           setOpponentAvatarId(getWizardAvatarId(avatarId));
+        },
+
+        onOpponentHair: (hairId) => {
+          setOpponentHairId(getHairId(hairId));
+        },
+
+        onOpponentRobe: (robeId) => {
+          setOpponentRobeId(getRobeId(robeId));
+        },
+
+        onOpponentAura: (auraId) => {
+          setOpponentAuraId(getAuraId(auraId));
+        },
+
+        onOpponentSpellbook: (spellbookId) => {
+          setOpponentSpellbookId(getSpellbookId(spellbookId));
         },
 
         onOpponentUsername: setOpponentUsername,
@@ -324,6 +379,10 @@ export function usePvpSession() {
         onStart: ({
           first,
           avatarId,
+          hairId: rivalHairId,
+          robeId: rivalRobeId,
+          auraId: rivalAuraId,
+          spellbookId: rivalSpellbookId,
           username: rivalUsername,
           opponentStats: rivalStats,
         }) => {
@@ -332,6 +391,10 @@ export function usePvpSession() {
           const enemyStats = normalizeStats(rivalStats);
 
           setOpponentAvatarId(getWizardAvatarId(avatarId));
+          setOpponentHairId(getHairId(rivalHairId));
+          setOpponentRobeId(getRobeId(rivalRobeId));
+          setOpponentAuraId(getAuraId(rivalAuraId));
+          setOpponentSpellbookId(getSpellbookId(rivalSpellbookId));
           setOpponentUsername(rivalUsername || "Opponent");
 
           setOpponentStats(enemyStats);
@@ -400,6 +463,10 @@ export function usePvpSession() {
           });
 
           setOpponentAvatarId(DEFAULT_WIZARD_AVATAR);
+          setOpponentHairId(DEFAULT_HAIR_ID);
+          setOpponentRobeId(DEFAULT_ROBE_ID);
+          setOpponentAuraId(DEFAULT_AURA_ID);
+          setOpponentSpellbookId(DEFAULT_SPELLBOOK_ID);
           setOpponentUsername("Opponent");
 
           setOpponentStats(DEFAULT_STATS);
@@ -412,8 +479,7 @@ export function usePvpSession() {
           } surrendered. You win!`;
 
           setStatus(message);
-
-          Alert.alert("Battle ended", message);
+          setWinnerAnnouncement(message);
 
           acknowledge().catch((error) => {
             console.error(
@@ -434,6 +500,10 @@ export function usePvpSession() {
           setSurrenderPromptVisible(false);
           setRematchDialog(null);
           setOpponentAvatarId(DEFAULT_WIZARD_AVATAR);
+          setOpponentHairId(DEFAULT_HAIR_ID);
+          setOpponentRobeId(DEFAULT_ROBE_ID);
+          setOpponentAuraId(DEFAULT_AURA_ID);
+          setOpponentSpellbookId(DEFAULT_SPELLBOOK_ID);
           setOpponentUsername("Opponent");
           setOpponentStats(DEFAULT_STATS);
           opponentStatsRef.current = DEFAULT_STATS;
@@ -657,12 +727,22 @@ export function usePvpSession() {
     );
   }, []);
 
+  const dismissWinnerAnnouncement = useCallback(() => {
+    setWinnerAnnouncement(null);
+  }, []);
+
   return {
     phase,
     status,
     setStatus,
+    winnerAnnouncement,
+    dismissWinnerAnnouncement,
 
     opponentAvatarId,
+    opponentHairId,
+    opponentRobeId,
+    opponentAuraId,
+    opponentSpellbookId,
     opponentUsername,
 
     myStats,

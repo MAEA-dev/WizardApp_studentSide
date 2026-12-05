@@ -143,9 +143,11 @@ export const getAuthErrorMessage = (error) => {
       return "Check your internet connection.";
 
     case "app/connection-timeout":
+      return "Firebase did not return your student profile within 12 seconds. Wi-Fi may still be connected; please retry.";
+
     case "unavailable":
     case "firestore/unavailable":
-      return "Your internet is unavailable or too slow. Reconnect and try again.";
+      return "Firebase could not complete the request. Check your connection and try again.";
 
     case "auth/invalid-email":
       return "Enter a valid email address or username.";

@@ -25,9 +25,9 @@ export const useStudentData = () => {
 
       if (cachedStudent) {
         setStudent(cachedStudent);
+        setLoadingCache(false);
       }
 
-      setLoadingCache(false);
       setSyncing(true);
 
       const freshStudent = await syncStudentFromFirebase();

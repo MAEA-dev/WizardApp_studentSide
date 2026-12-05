@@ -17,21 +17,3 @@ export const sampleDailyTask = {
   rewardXp: 20,
   completed: false,
 };
-
-export const homeMenuItems = [
-  {
-    id: "shop",
-    title: "SHOP",
-    icon: require("../assets/images/shopIcon.png"),
-  },
-  {
-    id: "inventory",
-    title: "BAG",
-    icon: require("../assets/images/bagIcon.png"),
-  },
-  {
-    id: "history",
-    title: "HISTORY",
-    icon: require("../assets/images/historyLesson.png"),
-  },
-];

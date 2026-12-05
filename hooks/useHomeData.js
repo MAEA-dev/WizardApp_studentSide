@@ -1,10 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 
-import {
-  sampleDailyTask,
-  homeMenuItems,
-} from "../data/homeData";
+import { sampleDailyTask } from "../data/homeData";
 
 import { useStudentData } from "./useStudentData";
 
@@ -37,6 +34,7 @@ const buildStats = (student) => {
 };
 
 export const useHomeData = () => {
+  const hasFocusedRef = useRef(false);
   const {
     student,
     loading,
@@ -49,14 +47,19 @@ export const useHomeData = () => {
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return undefined;
+      }
+
       refreshStudent();
+      return undefined;
     }, [refreshStudent])
   );
 
   const isLoading = loadingCache ?? loading;
 
   const dailyTask = sampleDailyTask;
-  const menuItems = homeMenuItems;
 
   const expPercent = getExpPercent(student);
   const stats = buildStats(student);
@@ -65,7 +68,6 @@ export const useHomeData = () => {
     student,
 
     dailyTask,
-    menuItems,
     stats,
     expPercent,
 

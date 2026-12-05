@@ -34,6 +34,7 @@ Keep route files inside `app/` so Expo Router continues to expose the same route
 - Legacy `battleWins` and `battleLosses` seed overall totals the first time a user records a battle with the new schema. Existing mode-specific totals cannot be reconstructed from the legacy counters; PvE and PvP totals start with battles recorded under the new schema.
 - Battle totals and history are stored on `users/{uid}` and mirrored to the student cache after a result is recorded.
 - Student progress and lesson rewards remain stored through the existing Firebase documents and transactions.
+- The Home robe slot saves `equippedParts.robeId` on `users/{uid}`. Home and dungeon battles resolve that ID from the local robe catalog; PvP relays the robe ID so each player can render the opponent's selected robe from bundled assets.
 - Shop purchases atomically deduct gold and store `ownedSkins` and `ownedCards` on `users/{uid}`; the student cache and home-screen state refresh immediately after a purchase.
 - Inventory rows are derived from those owned IDs and the catalog in `data/shopItems.js`; repeated card purchases display as a quantity.
 - Firebase Auth uses browser persistence on web and AsyncStorage-backed persistence on native.

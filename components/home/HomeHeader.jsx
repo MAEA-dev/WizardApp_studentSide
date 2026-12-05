@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View, Image } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../shared/AudioTouchable";
 import { Fonts } from "../../constants/Fonts";
 import { useRouter } from "expo-router";
+import WizardHeadAvatar from "../shared/WizardHeadAvatar";
 
 
 export default function HomeHeader({ student, layout }) {
@@ -31,13 +32,9 @@ export default function HomeHeader({ student, layout }) {
             },
           ]}
         >
-          <Image
-            source={require("../../assets/images/default-avatar.png")}
-            style={{
-              width: avatarSize * 1.25,
-              height: avatarSize * 1.25,
-            }}
-            resizeMode="contain"
+          <WizardHeadAvatar
+            hairId={student?.equippedParts?.hairId}
+            size={avatarSize}
           />
         </View>
         </TouchableOpacity>

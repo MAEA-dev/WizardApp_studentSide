@@ -24,6 +24,7 @@ const SpriteAnimator = ({
   fps = 10,
   loop = true,
   flipped = false,
+  paused = false,
 
   style,
   imageStyle,
@@ -43,6 +44,7 @@ const SpriteAnimator = ({
   }, [animations, action]);
 
   const source = currentAnimation?.source;
+  const layers = currentAnimation?.layers || [];
   const frameCount = currentAnimation?.frameCount || 1;
   const frameWidth = currentAnimation?.frameWidth || width;
   const frameHeight = currentAnimation?.frameHeight || height;
@@ -87,9 +89,9 @@ const SpriteAnimator = ({
   }, [action, source]);
 
   useEffect(() => {
-    if (!source) return;
-
     clearTimers();
+
+    if (!source || paused) return undefined;
 
     if (frameCount <= 1) {
       if (!animationLoop) {
@@ -129,6 +131,7 @@ const SpriteAnimator = ({
     animationFps,
     animationLoop,
     action,
+    paused,
     safelyFinishAnimation,
   ]);
 
@@ -155,22 +158,28 @@ const SpriteAnimator = ({
         style,
       ]}
     >
-      <Image
-        source={source}
-        resizeMode="stretch"
-        style={[
-          {
-            width: frameWidth * frameCount * scale,
-            height: scaledHeight,
-            transform: [
-              {
-                translateX: -frameIndex * scaledWidth,
-              },
-            ],
-          },
-          imageStyle,
-        ]}
-      />
+      {[source, ...layers].map((imageSource, index) => (
+        <Image
+          key={index}
+          source={imageSource}
+          resizeMode="stretch"
+          style={[
+            {
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: frameWidth * frameCount * scale,
+              height: scaledHeight,
+              transform: [
+                {
+                  translateX: -frameIndex * scaledWidth,
+                },
+              ],
+            },
+            imageStyle,
+          ]}
+        />
+      ))}
     </View>
   );
 };

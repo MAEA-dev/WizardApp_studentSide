@@ -2,7 +2,6 @@ import {
   StyleSheet,
   Text,
   View,
-  Image,
   Alert,
   ScrollView,
   ActivityIndicator,
@@ -13,9 +12,10 @@ import {
 } from "react-native";
 import { TouchableOpacity } from "../../components/shared/AudioTouchable";
 
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import {
   EmailAuthProvider,
@@ -25,7 +25,10 @@ import {
 } from "firebase/auth";
 
 import { Fonts } from "../../constants/Fonts";
+import { getHairId } from "../../data/characterParts";
 import { auth } from "../../services/firebaseConfig";
+import ProfileHistoryTab from "../../components/ProfileHistoryTab";
+import WizardHeadAvatar from "../../components/shared/WizardHeadAvatar";
 
 import { useStudentData } from "../../hooks/useStudentData";
 import { clearStudentLocalData } from "../../services/studentDataService";
@@ -61,6 +64,7 @@ const getStudentGrade = (student) => {
 
 const Profile = () => {
   const router = useRouter();
+  const [activeProfileTab, setActiveProfileTab] = useState("profile");
   const [changePasswordVisible, setChangePasswordVisible] = useState(false);
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -76,7 +80,22 @@ const Profile = () => {
     loadingCache,
     syncing,
     error,
+    refreshStudent,
   } = useStudentData();
+
+  const hasFocusedRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedRef.current) {
+        hasFocusedRef.current = true;
+        return undefined;
+      }
+
+      refreshStudent();
+      return undefined;
+    }, [refreshStudent])
+  );
 
   const isLoading = loadingCache ?? loading;
 
@@ -241,52 +260,98 @@ const Profile = () => {
           contentContainerStyle={styles.scrollContent}
         >
           <View style={styles.headerRow}>
-            <Text style={styles.screenTitle}>Profile</Text>
+            <Text style={styles.screenTitle}>
+              {activeProfileTab === "history" ? "History" : "Profile"}
+            </Text>
 
             {syncing && (
               <Text style={styles.syncText}>Syncing...</Text>
             )}
           </View>
 
-          <View style={styles.profileCard}>
-            <View style={styles.avatarBox}>
-              <Image
-                source={require("../../assets/images/default-avatar.png")}
-                style={styles.avatar}
-                resizeMode="contain"
+          <View style={styles.profileTabs}>
+            <TouchableOpacity
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activeProfileTab === "profile" }}
+              style={[
+                styles.profileTab,
+                activeProfileTab === "profile" && styles.profileTabActive,
+              ]}
+              onPress={() => setActiveProfileTab("profile")}
+            >
+              <Ionicons
+                name="person-outline"
+                size={16}
+                color={activeProfileTab === "profile" ? "#130B2B" : "#FFD86B"}
               />
-            </View>
-
-            <Text style={styles.username}>{username}</Text>
-            <Text style={styles.fullName}>{fullName}</Text>
-
-            <View style={styles.roleBadge}>
-              <Text style={styles.roleText}>Grade {grade}</Text>
-            </View>
-            {/*
-                <View style={styles.statsRow}>
-              <ProfileStat label="Level" value={level} />
-              <ProfileStat label="XP" value={xp} />
-              <ProfileStat label="Gold" value={gold} />
-              <ProfileStat label="Streak" value={streak} />
-            </View>
-            
-            
-            */}
-          
+              <Text
+                style={[
+                  styles.profileTabText,
+                  activeProfileTab === "profile" && styles.profileTabTextActive,
+                ]}
+              >
+                PROFILE
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activeProfileTab === "history" }}
+              style={[
+                styles.profileTab,
+                activeProfileTab === "history" && styles.profileTabActive,
+              ]}
+              onPress={() => setActiveProfileTab("history")}
+            >
+              <Ionicons
+                name="time-outline"
+                size={16}
+                color={activeProfileTab === "history" ? "#130B2B" : "#FFD86B"}
+              />
+              <Text
+                style={[
+                  styles.profileTabText,
+                  activeProfileTab === "history" && styles.profileTabTextActive,
+                ]}
+              >
+                HISTORY
+              </Text>
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.menuSection}>
-            <Text style={styles.sectionTitle}>Account</Text>
+          {activeProfileTab === "profile" ? (
+            <>
+              <View style={styles.profileCard}>
+                <View style={styles.avatarBox}>
+                  <WizardHeadAvatar
+                    hairId={getHairId(student?.equippedParts?.hairId)}
+                    size={108}
+                    headScale={0.7}
+                  />
+                </View>
 
-            {profileMenuItems.map((item) => (
-              <ProfileMenuItem
-                key={item.id}
-                item={item}
-                onPress={() => handleMenuPress(item)}
-              />
-            ))}
-          </View>
+                <Text style={styles.username}>{username}</Text>
+                <Text style={styles.fullName}>{fullName}</Text>
+
+                <View style={styles.roleBadge}>
+                  <Text style={styles.roleText}>Grade {grade}</Text>
+                </View>
+              </View>
+
+              <View style={styles.menuSection}>
+                <Text style={styles.sectionTitle}>Account</Text>
+
+                {profileMenuItems.map((item) => (
+                  <ProfileMenuItem
+                    key={item.id}
+                    item={item}
+                    onPress={() => handleMenuPress(item)}
+                  />
+                ))}
+              </View>
+            </>
+          ) : (
+            <ProfileHistoryTab />
+          )}
         </ScrollView>
 
         <Modal
@@ -513,6 +578,40 @@ const styles = StyleSheet.create({
     color: "#FFD86B",
   },
 
+  profileTabs: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 18,
+  },
+
+  profileTab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 10,
+    backgroundColor: "rgba(44, 36, 95, 0.78)",
+    borderWidth: 1.5,
+    borderColor: "#7557D9",
+    borderRadius: 999,
+  },
+
+  profileTabActive: {
+    backgroundColor: "#FFD86B",
+    borderColor: "#FFFFFF",
+  },
+
+  profileTabText: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 11,
+    color: "#FFD86B",
+  },
+
+  profileTabTextActive: {
+    color: "#130B2B",
+  },
+
   syncText: {
     fontFamily: Fonts.bodyBold,
     fontSize: 11,
@@ -530,9 +629,9 @@ const styles = StyleSheet.create({
   },
 
   avatarBox: {
-    width: 96,
-    height: 96,
-    borderRadius: 32,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
     backgroundColor: "#151833",
     borderWidth: 3,
     borderColor: "#FFD86B",
@@ -540,11 +639,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     overflow: "hidden",
     marginBottom: 14,
-  },
-
-  avatar: {
-    width: 120,
-    height: 120,
   },
 
   username: {

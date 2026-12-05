@@ -72,8 +72,7 @@ const normalizePlayer = (documentSnapshot, mode) => {
   };
 };
 
-const getLeaderboard = async (mode) => {
-  const uid = auth.currentUser?.uid;
+const getLeaderboard = async (mode, uid = auth.currentUser?.uid) => {
 
   if (!uid) {
     throw new Error("Sign in to view the leaderboard.");
@@ -115,11 +114,11 @@ const getLeaderboard = async (mode) => {
   };
 };
 
-export const getOverallLeaderboard = () => getLeaderboard("overall");
-export const getPvELeaderboard = () => getLeaderboard("pve");
-export const getPvPLeaderboard = () => getLeaderboard("pvp");
+export const getOverallLeaderboard = (uid) => getLeaderboard("overall", uid);
+export const getPvELeaderboard = (uid) => getLeaderboard("pve", uid);
+export const getPvPLeaderboard = (uid) => getLeaderboard("pvp", uid);
 
-export const getLeaderboardForMode = (mode) => {
+export const getLeaderboardForMode = (mode, uid) => {
   const getModeLeaderboard = {
     overall: getOverallLeaderboard,
     pve: getPvELeaderboard,
@@ -130,5 +129,5 @@ export const getLeaderboardForMode = (mode) => {
     throw new Error(`Unsupported leaderboard mode: ${mode}`);
   }
 
-  return getModeLeaderboard();
+  return getModeLeaderboard(uid);
 };

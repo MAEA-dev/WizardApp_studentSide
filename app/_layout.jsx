@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { ActivityIndicator, Alert, Text, View } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Network from "expo-network";
@@ -17,9 +17,11 @@ import {
   initAudio,
   playAmbience,
   playMusic,
+  stopAmbience,
   stopAll,
   stopMusic,
 } from "../services/audioService";
+import AppErrorBoundary from "../components/AppErrorBoundary";
 
 import {
   Fredoka_600SemiBold,
@@ -107,10 +109,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (!assetsLoaded) return;
 
-    const ambience = routeGroup === "dungeon-battle" || routeGroup === "pvp"
-      ? "amb_lair"
-      : "amb_forest";
-    playAmbience(ambience);
+    if (routeGroup === "dungeon-battle" || routeGroup === "pvp") {
+      stopAmbience();
+      return;
+    }
+
+    playAmbience("amb_forest");
   }, [assetsLoaded, routeGroup]);
 
   const isAppReady = assetsLoaded && (fontsLoaded || fontError);
@@ -174,21 +178,42 @@ export default function RootLayout() {
   }, [isAppReady]);
 
   if (!isAppReady) {
-    return null;
+    return (
+      <View style={styles.startup}>
+        <ActivityIndicator size="large" color="#FFD86B" />
+        <Text style={styles.startupText}>Loading Wizard...</Text>
+      </View>
+    );
   }
 
   return (
     <View style={{ flex: 1 }} onLayout={handleRootLayout}>
-      <LoaderProvider>
-        <SafeAreaProvider>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              animation: "slide_from_bottom",
-            }}
-          />
-        </SafeAreaProvider>
-      </LoaderProvider>
+      <AppErrorBoundary>
+        <LoaderProvider>
+          <SafeAreaProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                animation: "slide_from_bottom",
+              }}
+            />
+          </SafeAreaProvider>
+        </LoaderProvider>
+      </AppErrorBoundary>
     </View>
   );
 }
+
+const styles = {
+  startup: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#130B2B",
+  },
+  startupText: {
+    color: "#FFD86B",
+    marginTop: 14,
+    fontSize: 16,
+  },
+};

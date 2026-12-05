@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { Animated, View, StyleSheet } from "react-native";
 
 import { HitShake } from "../Animation/HitShake";
 import SpriteSheet from "../../shared/SpriteSheet";
@@ -9,9 +9,23 @@ import {
   DEFAULT_WIZARD_AVATAR,
   getWizardAnimation,
 } from "../../../constants/wizardAvatars";
+import {
+  DEFAULT_AURA_ID,
+  DEFAULT_HAIR_ID,
+  DEFAULT_ROBE_ID,
+  DEFAULT_SPELLBOOK_ID,
+  getAura,
+  getHair,
+  getRobe,
+  getSpellbook,
+} from "../../../data/characterParts";
 
 export function Wizard({
   avatarId = DEFAULT_WIZARD_AVATAR,
+  robeId = DEFAULT_ROBE_ID,
+  hairId = DEFAULT_HAIR_ID,
+  auraId = DEFAULT_AURA_ID,
+  spellbookId = DEFAULT_SPELLBOOK_ID,
   hits,
   flip,
   effect,
@@ -32,10 +46,34 @@ export function Wizard({
   const onAnimationCompleteRef = useRef(onAnimationComplete);
   const onEffectCompleteRef = useRef(onEffectComplete);
 
+  const isCasting = currentAnimation === "attack";
   const selectedAnimation = getWizardAnimation(
     avatarId,
-    currentAnimation
+    isCasting ? "idle" : currentAnimation
   );
+  const selectedAura = getAura(auraId);
+  const selectedRobe = getRobe(robeId);
+  const selectedHair = getHair(hairId);
+  const selectedSpellbook = getSpellbook(spellbookId);
+  const castingCircle = selectedSpellbook.castingCircle;
+  const castingFps = castingCircle.fps * 2;
+  const castingDuration = (castingCircle.frameCount / castingFps) * 1000;
+  const castingCircleScale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    castingCircleScale.setValue(1);
+
+    if (!isCasting) return undefined;
+
+    const scaleAnimation = Animated.timing(castingCircleScale, {
+      toValue: 1.6,
+      duration: castingDuration,
+      useNativeDriver: true,
+    });
+
+    scaleAnimation.start();
+    return () => scaleAnimation.stop();
+  }, [animationKey, castingCircleScale, castingDuration, isCasting]);
 
   useEffect(() => {
     onAnimationCompleteRef.current = onAnimationComplete;
@@ -104,6 +142,21 @@ export function Wizard({
 
   return (
     <View style={styles.wizard}>
+      {selectedAura.source && (
+        <View pointerEvents="none" style={styles.auraLayer}>
+          <View style={styles.wideAura}>
+            <SpriteSheet
+              source={selectedAura.source}
+              frameWidth={selectedAura.frameWidth}
+              frameHeight={selectedAura.frameHeight}
+              frameCount={selectedAura.frameCount}
+              fps={selectedAura.fps}
+              scale={0.8}
+              paused={isCasting}
+            />
+          </View>
+        </View>
+      )}
       <HitShake
         hits={shakeTrigger}
         style={styles.shakeArea}
@@ -123,22 +176,44 @@ export function Wizard({
             <SpriteSheet
               key={`${avatarId}-${currentAnimation}-${animationKey}`}
               source={selectedAnimation.source}
+              layers={[
+                ...(selectedAnimation.layers || []),
+                selectedRobe.source,
+                selectedHair.source,
+                selectedSpellbook.source,
+              ]}
               frameCount={selectedAnimation.frameCount}
               fps={
                 selectedAnimation.fps ||
                 (currentAnimation === "attack" ? 20 : 8)
               }
               scale={1}
+              paused={isCasting}
               loop={currentAnimation === "idle"}
-              onComplete={
-                currentAnimation === "attack"
-                  ? handleAnimationComplete
-                  : undefined
-              }
             />
           </View>
         </View>
       </HitShake>
+
+      {isCasting && (
+        <View pointerEvents="none" style={styles.castingOverlay}>
+          <Animated.View
+            style={{ transform: [{ scale: castingCircleScale }] }}
+          >
+            <SpriteSheet
+              key={`cast-${animationKey}`}
+              source={castingCircle.source}
+              frameCount={castingCircle.frameCount}
+              frameWidth={castingCircle.frameWidth}
+              frameHeight={castingCircle.frameHeight}
+              fps={castingFps}
+              loop={false}
+              scale={1}
+              onComplete={handleAnimationComplete}
+            />
+          </Animated.View>
+        </View>
+      )}
 
       {activeEffect && (
         <View
@@ -173,6 +248,16 @@ const styles = StyleSheet.create({
     position: "relative",
   },
 
+  auraLayer: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  wideAura: {
+    transform: [{ scaleX: 0.9 }, { scaleY: 0.4 }],
+  },
+
   shakeArea: {
     width: "100%",
     height: "100%",
@@ -198,6 +283,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
+    overflow: "visible",
+  },
+
+  castingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 5,
     overflow: "visible",
   },
 });

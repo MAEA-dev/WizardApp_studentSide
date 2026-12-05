@@ -1,5 +1,6 @@
 import { doc, getDocFromServer } from "firebase/firestore";
 
+import { normalizeCharacterPartData } from "../data/characterParts";
 import { auth, db } from "./firebaseConfig";
 import { updateLoginStreak } from "./dailyStreakService";
 
@@ -8,6 +9,8 @@ import {
   saveStudentCache,
   clearStudentCache,
 } from "./studentCacheService";
+
+const STUDENT_PROFILE_TIMEOUT_MS = 12000;
 
 export const getLoggedInStudentUid = () => {
   return auth.currentUser?.uid || null;
@@ -46,23 +49,16 @@ export const getStudentFromFirebase = async () => {
 export const cacheAndReturnStudent = async (student) => {
   if (!student?.uid) return null;
 
-  await saveStudentCache(student.uid, student);
+  const normalizedStudent = normalizeCharacterPartData(student);
+  await saveStudentCache(student.uid, normalizedStudent);
 
-  return student;
+  return normalizedStudent;
 };
 
 export const loadStudentCacheFirst = async () => {
   const uid = requireStudentUid();
-
   const cachedStudent = await getStudentCache(uid);
-
-  if (cachedStudent) {
-    return cachedStudent;
-  }
-
-  const firebaseStudent = await getStudentFromFirebase();
-
-  return cacheAndReturnStudent(firebaseStudent);
+  return normalizeCharacterPartData(cachedStudent);
 };
 
 export const syncStudentFromFirebase = async () => {
@@ -73,6 +69,7 @@ export const syncStudentFromFirebase = async () => {
 
 export const prepareStudentAfterLogin = async () => {
   let timeoutId;
+  const startedAt = Date.now();
   const preparation = (async () => {
     const student = await syncStudentFromFirebase();
 
@@ -81,14 +78,28 @@ export const prepareStudentAfterLogin = async () => {
     return student;
   })();
 
+  preparation.then(
+    () => {
+      console.info(`[Firebase timing] Student profile sync completed in ${Date.now() - startedAt} ms.`);
+    },
+    (error) => {
+      console.warn(
+        `[Firebase timing] Student profile sync failed after ${Date.now() - startedAt} ms (${error?.code || "unknown"}).`
+      );
+    }
+  );
+
   const timeout = new Promise((_, reject) => {
     timeoutId = setTimeout(() => {
+      console.warn(
+        `[Firebase timing] Student profile sync exceeded ${STUDENT_PROFILE_TIMEOUT_MS} ms.`
+      );
       const error = new Error(
-        "Connection is too slow. Check your internet and try logging in again."
+        `Firebase did not return your student profile within ${STUDENT_PROFILE_TIMEOUT_MS / 1000} seconds. Wi-Fi may still be connected; please retry.`
       );
       error.code = "app/connection-timeout";
       reject(error);
-    }, 12000);
+    }, STUDENT_PROFILE_TIMEOUT_MS);
   });
 
   try {
