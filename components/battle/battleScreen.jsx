@@ -52,6 +52,8 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     loadingCache,
     refreshStudent,
   } = useHomeData();
+  const gradeLevel =
+    student?.profile?.grade || student?.gradeLevel || student?.grade;
 
   const [questions, setQuestions] = useState([]);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
@@ -112,17 +114,28 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     let mounted = true;
 
     const loadQuestions = async () => {
+      if (loadingCache) {
+        return;
+      }
+
+      if (!gradeLevel) {
+        setQuestions([]);
+        setQuestionsError("Your profile has no grade level.");
+        setLoadingQuestions(false);
+        return;
+      }
+
       let timeoutId;
       try {
         setLoadingQuestions(true);
         setQuestionsError(null);
 
         const data = await Promise.race([
-          getDungeonQuestionsByDifficulty(difficulty),
+          getDungeonQuestionsByDifficulty(difficulty, gradeLevel),
           new Promise((_, reject) => {
             timeoutId = setTimeout(() => {
               const error = new Error(
-                "The question server took too long to respond. Check your connection and retry."
+                "Loading questions took too long. Check your connection and retry."
               );
               error.code = "app/question-load-timeout";
               reject(error);
@@ -155,7 +168,7 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     return () => {
       mounted = false;
     };
-  }, [difficulty, questionLoadAttempt]);
+  }, [difficulty, gradeLevel, loadingCache, questionLoadAttempt]);
 
   const {
     wizardHp,
@@ -285,7 +298,7 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
       if (questionsError) {
         return `Could not load questions: ${questionsError}`;
       }
-      return `No published ${difficulty} questions found for your grade level yet. Ask your teacher to publish a lesson.`;
+      return `No published ${difficulty} questions found for your grade level and active quarter yet. Ask your teacher to publish a lesson.`;
     }
 
     const errors = [

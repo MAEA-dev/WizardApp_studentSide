@@ -38,7 +38,6 @@ export const IMAGE_ASSETS = [
   require("../assets/images/fireMage/idle.png"),
   require("../assets/images/monsters/demon/attack.png"),
   require("../assets/images/monsters/demon/die.png"),
-  require("../assets/images/monsters/demon/hurt.png"),
   require("../assets/images/monsters/demon/idle.png"),
   require("../assets/images/monsters/medusa/attack.png"),
   require("../assets/images/monsters/medusa/die.png"),

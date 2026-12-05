@@ -54,6 +54,8 @@ const BattleStage = ({
 }) => {
   const [wizardDamageCount, setWizardDamageCount] = useState(0);
   const previousWizardHp = useRef(wizardHp);
+  const [monsterDamageCount, setMonsterDamageCount] = useState(0);
+  const previousMonsterHp = useRef(monsterHp);
 
   useEffect(() => {
     if (wizardHp < previousWizardHp.current) {
@@ -62,6 +64,14 @@ const BattleStage = ({
 
     previousWizardHp.current = wizardHp;
   }, [wizardHp]);
+
+  useEffect(() => {
+    if (monsterHp < previousMonsterHp.current) {
+      setMonsterDamageCount((count) => count + 1);
+    }
+
+    previousMonsterHp.current = monsterHp;
+  }, [monsterHp]);
 
   const equippedAvatar = getWizardAvatar(wizardAvatarId);
   const robeSource = getRobe(wizardRobeId).source;
@@ -101,6 +111,10 @@ const BattleStage = ({
       )
     ),
   };
+  if (monsterAnimations && !monsterAnimations.hurt?.source) {
+    delete displayedMonsterAnimations.hurt;
+  }
+  const shouldShakeMonster = !displayedMonsterAnimations.hurt?.source;
   const hasCustomMonsterAnimations = Object.values(
     monsterAnimations || {}
   ).some((animation) => animation?.source);
@@ -219,21 +233,26 @@ const BattleStage = ({
           </View>
 
           <View style={styles.characterBox}>
-            <SpriteAnimator
-              animations={displayedMonsterAnimations}
-              action={monsterAction}
-              width={96}
-              height={96}
-              scale={monsterScale ?? (hasCustomMonsterAnimations ? 0.9 : 1.2)}
-              heightScale={monsterHeightScale}
-              flipped={monsterFlipped}
-              fps={7}
-              onAnimationFinish={(finishedAction) => {
-                if (finishedAction !== "die") {
-                  setMonsterAction("idle");
-                }
-              }}
-            />
+            <HitShake
+              hits={shouldShakeMonster ? monsterDamageCount : 0}
+              style={styles.hitShakeLayer}
+            >
+              <SpriteAnimator
+                animations={displayedMonsterAnimations}
+                action={monsterAction}
+                width={96}
+                height={96}
+                scale={monsterScale ?? (hasCustomMonsterAnimations ? 0.9 : 1.2)}
+                heightScale={monsterHeightScale}
+                flipped={monsterFlipped}
+                fps={7}
+                onAnimationFinish={(finishedAction) => {
+                  if (finishedAction !== "die") {
+                    setMonsterAction("idle");
+                  }
+                }}
+              />
+            </HitShake>
             {skillEffect && skillEffectTarget === "right" && (
               <SkillEffect
                 visible

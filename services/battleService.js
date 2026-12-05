@@ -1,19 +1,15 @@
 import {
   collection,
+  doc,
+  getDoc,
   getDocs,
   limit,
   query,
   where,
 } from "firebase/firestore";
-import { getApp } from "firebase/app";
-import { getFunctions, httpsCallable } from "firebase/functions";
 
 import { db } from "./firebaseConfig";
 
-
-// getDungeonBattleQuestions uses the default Cloud Functions region
-// (us-central1), so the callable client must target the same region.
-const FUNCTIONS_REGION = "us-central1";
 const VALID_DIFFICULTIES = ["easy", "medium", "hard"];
 
 const shuffleArray = (array = []) => {
@@ -22,6 +18,15 @@ const shuffleArray = (array = []) => {
 
 const normalizeGradeLevel = (value) => {
   return String(value || "").trim();
+};
+
+const getGradeLevelVariants = (value) => {
+  const cleanGradeLevel = normalizeGradeLevel(value);
+  const match = cleanGradeLevel.match(/(?:grade\s*)?([4-6])/i);
+
+  return match
+    ? [`Grade ${match[1]}`, match[1]]
+    : [cleanGradeLevel];
 };
 
 const normalizeQuestion = ({ question, parentData, parentId, index }) => {
@@ -47,26 +52,49 @@ const normalizeQuestion = ({ question, parentData, parentId, index }) => {
     subjectId: parentData.subjectId || "",
     subjectName: parentData.subjectName || "",
     gradeLevel: parentData.gradeLevel || "",
+    quarter: question.quarter || parentData.quarter || null,
+    difficulty: question.difficulty || parentData.difficulty || "Easy",
   };
 };
 
 
-export const getDungeonQuestionsByDifficulty = async (difficulty) => {
+export const getDungeonQuestionsByDifficulty = async (difficulty, gradeLevel) => {
   const cleanDifficulty = String(difficulty || "").trim().toLowerCase();
 
   if (!VALID_DIFFICULTIES.includes(cleanDifficulty)) {
     throw new Error("Invalid difficulty. Use easy, medium, or hard.");
   }
 
-  const functions = getFunctions(getApp(), FUNCTIONS_REGION);
-  const getQuestions = httpsCallable(functions, "getDungeonBattleQuestions");
+  const cleanGradeLevel = normalizeGradeLevel(gradeLevel);
+  if (!cleanGradeLevel) {
+    return [];
+  }
 
-  const result = await getQuestions({ difficulty: cleanDifficulty });
-  const questions = Array.isArray(result.data?.questions)
-    ? result.data.questions
-    : [];
+  const [questions, settingsSnapshot] = await Promise.all([
+    getBattleQuestionsByGrade(cleanGradeLevel),
+    getDoc(doc(db, "schoolSettings", "academicYear")),
+  ]);
+  const configuredQuarter = Number(settingsSnapshot.data()?.activeQuarter);
+  const activeQuarter =
+    Number.isInteger(configuredQuarter) &&
+    configuredQuarter >= 1 &&
+    configuredQuarter <= 4
+      ? configuredQuarter
+      : 2;
 
-  return shuffleArray(questions);
+  return shuffleArray(
+    questions.filter((question) => {
+      const questionDifficulty = String(question.difficulty || "Easy")
+        .trim()
+        .toLowerCase();
+      const questionQuarter = Number(question.quarter) || null;
+
+      return (
+        questionDifficulty === cleanDifficulty &&
+        (questionQuarter === null || questionQuarter === activeQuarter)
+      );
+    })
+  );
 };
 
 
@@ -79,7 +107,7 @@ export const getBattleQuestionsByGrade = async (gradeLevel) => {
 
   const battleQuery = query(
     collection(db, "questions"),
-    where("gradeLevel", "==", cleanGradeLevel),
+    where("gradeLevel", "in", getGradeLevelVariants(cleanGradeLevel)),
     where("purpose", "==", "battle_quiz"),
     where("isPublished", "==", true),
     limit(20)
@@ -95,16 +123,21 @@ export const getBattleQuestionsByGrade = async (gradeLevel) => {
     }
 
     return data.questions
-      .map((question, index) =>
-        normalizeQuestion({
+      .map((question, index) => {
+        if (!question || typeof question !== "object" || Array.isArray(question)) {
+          return null;
+        }
+
+        return normalizeQuestion({
           question,
           parentData: data,
           parentId: docSnap.id,
           index,
-        })
-      )
+        });
+      })
       .filter((question) => {
         return (
+          question &&
           question.question &&
           question.answer &&
           question.choices.length >= 2 &&

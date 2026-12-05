@@ -20,14 +20,18 @@ const createMonsterAnimations = (
     fps: frameRates.attack,
     loop: false,
   },
-  hurt: {
-    source: spriteSheets.hurt,
-    frameCount: frameCounts.hurt,
-    frameWidth: frameSizes.hurt.width,
-    frameHeight: frameSizes.hurt.height,
-    fps: frameRates.hurt,
-    loop: false,
-  },
+  ...(spriteSheets.hurt
+    ? {
+        hurt: {
+          source: spriteSheets.hurt,
+          frameCount: frameCounts.hurt,
+          frameWidth: frameSizes.hurt.width,
+          frameHeight: frameSizes.hurt.height,
+          fps: frameRates.hurt,
+          loop: false,
+        },
+      }
+    : {}),
   die: {
     source: spriteSheets.die,
     frameCount: frameCounts.die,
@@ -118,23 +122,21 @@ export const DUNGEON_STAGES = [
       id: "demon",
       name: "Demon",
       spriteFolder: "demon",
-      flipped: true,
-      scale: 1.15,
+      flipped: false,
+      scale: 1.0,
       attackEffect: "arcSlash",
       animations: createMonsterAnimations(
-        { idle: 4, attack: 3, hurt: 2, die: 6 },
+        { idle: 5, attack: 4, die: 5 },
         {
           idle: require("../assets/images/monsters/demon/idle.png"),
           attack: require("../assets/images/monsters/demon/attack.png"),
-          hurt: require("../assets/images/monsters/demon/hurt.png"),
           die: require("../assets/images/monsters/demon/die.png"),
         },
-        { idle: 5, attack: 10, hurt: 10, die: 10 },
+        { idle: 5, attack: 10, die: 10 },
         {
-          idle: { width: 109, height: 111 },
-          attack: { width: 135, height: 130 },
-          hurt: { width: 103, height: 97 },
-          die: { width: 113, height: 97 },
+          idle: { width: 128, height: 128 },
+          attack: { width: 128, height: 128 },
+          die: { width: 128, height: 128 },
         }
       ),
     },
