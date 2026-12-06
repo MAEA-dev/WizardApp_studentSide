@@ -1,11 +1,12 @@
 
-import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
 
 import {
-  ImageBackground,
+  BackHandler,
   Modal,
   Text,
   View,
@@ -21,16 +22,23 @@ import { st } from "./PvpStyles";
 
 import { Lobby } from "./Components/Lobby";
 import { Duel } from "./Components/Duel";
+import { WaitingRoom } from "./Components/WaitingRoom";
 
 import { usePvpSession } from "../../hooks/usePvpSession";
 import { playMusic, stopMusic } from "../../services/audioService";
 
 export default function App() {
   const [room, setRoom] = useState("");
+  const [exitPromptVisible, setExitPromptVisible] = useState(false);
+  const router = useRouter();
 
   const {
     phase,
+    matchOver,
     status,
+    roomPlayers,
+    currentPlayerId,
+    battleResultAcknowledged,
     winnerAnnouncement,
     dismissWinnerAnnouncement,
     opponentAvatarId,
@@ -48,28 +56,58 @@ export default function App() {
     dispatch,
     join,
     send,
+    setReady,
+    confirmBattleResult,
     leave,
     surrender,
     surrenderPromptVisible,
     cancelSurrender,
     confirmSurrender,
-    rematch,
-    rematchDialog,
-    respondToRematch,
-    dismissRematchDialog,
   } = usePvpSession();
 
   const musicId = phase === "duel" ? "bgm_pvp_duel" : "bgm_pvp_lobby";
+
+  useEffect(() => {
+    if (phase === "duel") {
+      setExitPromptVisible(false);
+    }
+  }, [phase]);
 
   useFocusEffect(useCallback(() => {
     playMusic(musicId);
     return () => stopMusic(musicId);
   }, [musicId]));
 
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (phase === "duel" && !matchOver) {
+          surrender();
+        } else {
+          setExitPromptVisible(true);
+        }
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [matchOver, phase, surrender]));
+
   const displayOpponentUsername = String(opponentUsername || "").replace(
     /(^|\s)\S/g,
     (character) => character.toUpperCase(),
   );
+
+  const confirmExit = async () => {
+    setExitPromptVisible(false);
+    await leave();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)/battle");
+    }
+  };
 
   return (
     <SafeAreaProvider>
@@ -86,39 +124,15 @@ export default function App() {
           />
         )}
 
-        {/* Waiting for opponent */}
+        {/* Waiting room */}
         {phase === "wait" && (
-          <ImageBackground
-            source={require("../../assets/images/battleBg.png")}
-            resizeMode="cover"
-            style={st.lobbyBackground}
-            imageStyle={st.lobbyBackgroundImage}
-          >
-            <View style={[st.lobby, st.lobbyBackdrop]}>
-              <Text style={st.waitingTitle}>Waiting…</Text>
-
-            <Text style={st.sub}>
-              Waiting for someone who entered the same room words.
-            </Text>
-
-            {!!room.trim() && (
-              <Text style={st.waitingRoomName}>
-                Room: {room.trim()}
-              </Text>
-            )}
-
-            {!!status && (
-              <Text style={st.status}>{status}</Text>
-            )}
-
-            <Pressable
-              style={[st.btn, st.ghost]}
-              onPress={leave}
-            >
-              <Text style={st.btnTxt}>Cancel</Text>
-            </Pressable>
-            </View>
-          </ImageBackground>
+          <WaitingRoom
+            room={room}
+            roomPlayers={roomPlayers}
+            currentPlayerId={currentPlayerId}
+            status={status}
+            onReady={setReady}
+          />
         )}
 
         {/* Duel */}
@@ -127,21 +141,67 @@ export default function App() {
             s={s}
             send={send}
             dispatch={dispatch}
-            leave={leave}
-            surrender={surrender}
+            matchOver={matchOver}
+            onExit={() => {
+              if (matchOver) {
+                setExitPromptVisible(true);
+              } else {
+                surrender();
+              }
+            }}
+            status={status}
+            resultAcknowledged={battleResultAcknowledged}
+            onConfirmResult={confirmBattleResult}
             opponentAvatarId={opponentAvatarId}
             opponentHairId={opponentHairId}
             opponentRobeId={opponentRobeId}
             opponentAuraId={opponentAuraId}
             opponentSpellbookId={opponentSpellbookId}
             opponentUsername={displayOpponentUsername}
-            rematch={rematch}
 
-    
             myStats={myStats}
             opponentStats={opponentStats}
           />
         )}
+
+        {(phase === "lobby" || phase === "wait") && (
+          <Pressable
+            style={st.exitBtn}
+            onPress={() => setExitPromptVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Exit PvP"
+            hitSlop={8}
+          >
+            <Ionicons name="close" size={25} color="#FFFFFF" />
+          </Pressable>
+        )}
+
+        <Modal
+          visible={exitPromptVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setExitPromptVisible(false)}
+        >
+          <View style={st.modalBackdrop}>
+            <View style={st.modalCard}>
+              <Text style={st.modalTitle}>Exit PvP?</Text>
+              <Text style={st.modalMessage}>
+                Are you sure you want to exit this page?
+              </Text>
+              <View style={st.modalActions}>
+                <Pressable
+                  style={[st.modalButton, st.modalButtonSecondary]}
+                  onPress={() => setExitPromptVisible(false)}
+                >
+                  <Text style={st.modalButtonSecondaryText}>Stay</Text>
+                </Pressable>
+                <Pressable style={st.modalButton} onPress={confirmExit}>
+                  <Text style={st.modalButtonText}>Exit</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
 
         <Modal
           visible={surrenderPromptVisible}
@@ -194,70 +254,6 @@ export default function App() {
           </View>
         </Modal>
 
-        <Modal
-          visible={Boolean(rematchDialog)}
-          transparent
-          animationType="fade"
-          onRequestClose={() => {
-            if (rematchDialog?.type === "incoming") {
-              respondToRematch(false);
-            } else {
-              dismissRematchDialog();
-            }
-          }}
-        >
-          <View style={st.modalBackdrop}>
-            <View style={st.modalCard}>
-              <Text style={st.modalTitle}>
-                {rematchDialog?.type === "incoming"
-                  ? "Rematch?"
-                  : rematchDialog?.type === "declined"
-                    ? "Rematch declined"
-                    : rematchDialog?.type === "error"
-                      ? "Rematch unavailable"
-                      : "Rematch"}
-              </Text>
-              <Text style={st.modalMessage}>
-                {rematchDialog?.type === "incoming"
-                  ? `${displayOpponentUsername} wants a rematch. Do you agree?`
-                  : rematchDialog?.type === "waiting"
-                    ? `Waiting for ${displayOpponentUsername} to respond…`
-                    : rematchDialog?.type === "starting"
-                      ? `${displayOpponentUsername} agreed. Starting rematch…`
-                      : rematchDialog?.type === "declined"
-                        ? `${displayOpponentUsername} declined the rematch.`
-                        : rematchDialog?.message}
-              </Text>
-
-              {rematchDialog?.type === "incoming" && (
-                <View style={st.modalActions}>
-                  <Pressable
-                    style={[st.modalButton, st.modalButtonSecondary]}
-                    onPress={() => respondToRematch(false)}
-                  >
-                    <Text style={st.modalButtonSecondaryText}>No</Text>
-                  </Pressable>
-                  <Pressable
-                    style={st.modalButton}
-                    onPress={() => respondToRematch(true)}
-                  >
-                    <Text style={st.modalButtonText}>Yes</Text>
-                  </Pressable>
-                </View>
-              )}
-
-              {(rematchDialog?.type === "declined" ||
-                rematchDialog?.type === "error") && (
-                <Pressable
-                  style={[st.modalButton, st.modalSingleButton]}
-                  onPress={dismissRematchDialog}
-                >
-                  <Text style={st.modalButtonText}>OK</Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        </Modal>
       </SafeAreaView>
     </SafeAreaProvider>
   );

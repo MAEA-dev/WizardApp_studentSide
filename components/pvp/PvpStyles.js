@@ -54,6 +54,89 @@ export const st = StyleSheet.create({
     textAlign: "center",
   },
 
+  waitingPage: {
+    flex: 1,
+    padding: 28,
+    justifyContent: "center",
+    gap: 14,
+  },
+
+  waitingBox: {
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
+    padding: 14,
+    gap: 12,
+    borderWidth: 2,
+    borderColor: C.gold,
+    borderRadius: 18,
+    backgroundColor: "rgba(36, 26, 77, 0.9)",
+  },
+
+  waitingRoomWords: {
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
+    color: C.gold,
+    fontFamily: Fonts.bodyBold,
+    fontSize: 14,
+    textAlign: "left",
+  },
+
+  playerCard: {
+    minHeight: 76,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: "#8f7ed4",
+    borderRadius: 12,
+    backgroundColor: "rgba(20, 16, 43, 0.86)",
+  },
+
+  emptyPlayerCard: {
+    borderStyle: "dashed",
+    borderColor: "#6b5ba7",
+  },
+
+  playerInfo: {
+    flex: 1,
+    gap: 4,
+  },
+
+  playerName: {
+    color: "#fff",
+    fontFamily: Fonts.bodyBold,
+    fontSize: 17,
+  },
+
+  playerGrade: {
+    color: "#b9b0dd",
+    fontFamily: Fonts.body,
+    fontSize: 13,
+  },
+
+  readyButton: {
+    opacity: 0.7,
+  },
+
+  waitingHint: {
+    color: "#d8ccf5",
+    fontFamily: Fonts.bodyBold,
+    textAlign: "center",
+    marginTop: 4,
+  },
+
+  waitingRoomStatus: {
+    color: "#d8ccf5",
+    fontFamily: Fonts.bodyBold,
+    textAlign: "center",
+    paddingHorizontal: 24,
+  },
+
   lobbyLogo: {
     color: C.gold,
     fontSize: 40,
@@ -68,8 +151,8 @@ export const st = StyleSheet.create({
     marginBottom: 16,
     fontSize: 16,
     textShadowColor: "rgba(0, 0, 0, 0.8)",
-   textShadowOffset: { width: 2, height: 3 },
-   textShadowRadius: 4,
+    textShadowOffset: { width: 2, height: 3 },
+    textShadowRadius: 4,
   },
 
   label: {
@@ -132,26 +215,18 @@ export const st = StyleSheet.create({
 
   exitBtn: {
     position: "absolute",
-    top: 8,
-    left: 12,
-    zIndex: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    backgroundColor: "rgba(75, 59, 148, 0.88)",
-    borderWidth: 1,
-    borderColor: "#8f7ed4",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-
-  exitBtnText: {
-    color: "#fff",
-    fontWeight: "800",
-    fontSize: 25,
+    top: 30,
+    left: 15,
+    zIndex: 5,
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "rgba(255, 216, 77, 0.1)",
+    borderRadius: 21,
+    backgroundColor: "rgba(43, 0, 79, 0.1)",
+    elevation: 5,
   },
 
   modalBackdrop: {

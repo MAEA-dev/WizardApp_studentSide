@@ -1,7 +1,9 @@
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   ImageBackground,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +12,7 @@ import {
 import { TouchableOpacity } from "../components/shared/AudioTouchable";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import { Fonts } from "../constants/Fonts";
 import BattleScreen from "../components/battle/battleScreen";
@@ -23,7 +26,9 @@ import { STAGE_AUDIO } from "../constants/audioManifest";
 import { playMusic } from "../services/audioService";
 
 export default function DungeonBattleRoute() {
+  const router = useRouter();
   const [selectedStage, setSelectedStage] = useState(null);
+  const [exitPromptVisible, setExitPromptVisible] = useState(false);
   const [progress, setProgress] = useState(DEFAULT_DUNGEON_PROGRESS);
   const [progressLoading, setProgressLoading] = useState(true);
   const [progressError, setProgressError] = useState(null);
@@ -59,6 +64,18 @@ export default function DungeonBattleRoute() {
     };
   }, []);
 
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        setExitPromptVisible(true);
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, []));
+
   const handleStageComplete = useCallback(async (stageId) => {
     const nextProgress = await completeDungeonStage(stageId);
     setProgress(nextProgress);
@@ -70,14 +87,68 @@ export default function DungeonBattleRoute() {
     setSelectedStage(stage);
   };
 
+  const confirmExit = () => {
+    setExitPromptVisible(false);
+    if (selectedStage) {
+      setSelectedStage(null);
+    } else if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)/battle");
+    }
+  };
+
+  const exitPrompt = (
+    <Modal
+      visible={exitPromptVisible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setExitPromptVisible(false)}
+    >
+      <View style={styles.exitBackdrop}>
+        <View style={styles.exitCard}>
+          <Text style={styles.exitTitle}>Exit dungeon?</Text>
+          <Text style={styles.exitMessage}>
+            Are you sure you want to exit this page?
+          </Text>
+          <View style={styles.exitActions}>
+            <TouchableOpacity
+              style={[styles.exitAction, styles.stayAction]}
+              onPress={() => setExitPromptVisible(false)}
+            >
+              <Text style={styles.stayActionText}>Stay</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.exitAction}
+              onPress={confirmExit}
+            >
+              <Text style={styles.exitActionText}>Exit</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
   if (selectedStage) {
     return (
       <SafeAreaView style={styles.battleContainer}>
-        <BattleScreen
-          stage={selectedStage}
-          onStageComplete={handleStageComplete}
-          onExitBattle={() => setSelectedStage(null)}
-        />
+        <View style={styles.battleContent}>
+          <BattleScreen
+            stage={selectedStage}
+            onStageComplete={handleStageComplete}
+            onExitBattle={() => setSelectedStage(null)}
+          />
+          <TouchableOpacity
+            style={styles.exitButton}
+            onPress={() => setExitPromptVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Exit dungeon floor"
+          >
+            <Ionicons name="close" size={25} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+        {exitPrompt}
       </SafeAreaView>
     );
   }
@@ -89,6 +160,14 @@ export default function DungeonBattleRoute() {
       style={styles.background}
     >
       <SafeAreaView style={styles.container}>
+        <TouchableOpacity
+          style={styles.exitButton}
+          onPress={() => setExitPromptVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Exit dungeon selection"
+        >
+          <Ionicons name="close" size={25} color="#FFFFFF" />
+        </TouchableOpacity>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.heading}>
             <Text style={styles.eyebrow}>DUNGEON ADVENTURE</Text>
@@ -206,6 +285,7 @@ export default function DungeonBattleRoute() {
             })}
         </ScrollView>
       </SafeAreaView>
+      {exitPrompt}
     </ImageBackground>
   );
 }
@@ -221,6 +301,83 @@ const styles = StyleSheet.create({
   battleContainer: {
     flex: 1,
     backgroundColor: "#18002F",
+  },
+  battleContent: {
+    flex: 1,
+  },
+  exitButton: {
+    position: "absolute",
+    top: 30,
+    left: 15,
+    zIndex: 5,
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "rgba(255, 216, 77, 0.1)",
+    borderRadius: 21,
+    backgroundColor: "rgba(43, 0, 79, 0.1)",
+    elevation: 5,
+  },
+  exitBackdrop: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    backgroundColor: "rgba(8, 4, 20, 0.78)",
+  },
+  exitCard: {
+    width: "100%",
+    maxWidth: 360,
+    padding: 22,
+    borderWidth: 2,
+    borderColor: "#FFD84D",
+    borderRadius: 18,
+    backgroundColor: "#2B004F",
+  },
+  exitTitle: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 21,
+    color: "#FFD84D",
+    textAlign: "center",
+  },
+  exitMessage: {
+    fontFamily: Fonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+    color: "#FFFFFF",
+    textAlign: "center",
+    marginTop: 12,
+  },
+  exitActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 20,
+  },
+  exitAction: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: "#FFF0C2",
+    borderRadius: 10,
+    backgroundColor: "#FFD84D",
+  },
+  stayAction: {
+    borderColor: "#8f7ed4",
+    backgroundColor: "#4b3b94",
+  },
+  exitActionText: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 15,
+    color: "#2B1D10",
+  },
+  stayActionText: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 15,
+    color: "#FFFFFF",
   },
   content: {
     flexGrow: 1,

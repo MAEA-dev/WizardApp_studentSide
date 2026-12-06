@@ -79,6 +79,7 @@ export async function connectToRoom(room, callbacks) {
 
   // The player's Firestore profile stats.
   const playerStats = normalizeStats(callbacks.stats);
+  const gradeLevel = String(callbacks.gradeLevel || "").trim();
 
   if (!username) {
     throw new Error("Your account is missing a username.");
@@ -114,6 +115,9 @@ export async function connectToRoom(room, callbacks) {
       [slot]: {
         id: playerId,
         username,
+        gradeLevel,
+        ready: false,
+        resultAcknowledged: false,
         avatarId,
         hairId,
         robeId,
@@ -129,6 +133,7 @@ export async function connectToRoom(room, callbacks) {
       sessionId,
       players: nextPlayers,
       paired: Object.keys(nextPlayers).length === 2,
+      phase: "waiting",
       updatedAt: serverTimestamp(),
     };
   });
@@ -200,6 +205,7 @@ export async function connectToRoom(room, callbacks) {
   };
 
   const armDisconnectAction = () => {
+    const rivalSlot = PLAYER_SLOTS.find((playerSlot) => playerSlot !== slot);
     const update = started
       ? {
           surrender: {
@@ -211,6 +217,9 @@ export async function connectToRoom(room, callbacks) {
         }
       : {
           [`players/${slot}`]: null,
+          [`players/${rivalSlot}/ready`]: false,
+          [`players/${rivalSlot}/resultAcknowledged`]: false,
+          phase: "waiting",
         };
 
     const registration = disconnectActionQueue.then(() => {
@@ -324,7 +333,11 @@ export async function connectToRoom(room, callbacks) {
       const roomData = snapshot.val() || {};
 
       const nextSessionId = roomData.sessionId;
+      const firstPlayerSlot = PLAYER_SLOTS.includes(roomData.firstPlayerSlot)
+        ? roomData.firstPlayerSlot
+        : "player1";
       latestPlayers = roomData.players || {};
+      const roomPhase = roomData.phase === "battle" ? "battle" : "waiting";
 
       const surrender = roomData.surrender;
 
@@ -363,6 +376,12 @@ export async function connectToRoom(room, callbacks) {
 
         return;
       }
+
+      callbacks.onRoomUpdate?.({
+        players: latestPlayers,
+        playerId,
+        phase: roomPhase,
+      });
 
       // ---------- detect new battle session ----------
 
@@ -420,7 +439,7 @@ export async function connectToRoom(room, callbacks) {
 
       // ---------- battle starts ----------
 
-      if (rivalActive && !started) {
+      if (rivalActive && roomPhase === "battle" && !started) {
         started = true;
         const sessionToStart = activeSessionId;
 
@@ -436,7 +455,7 @@ export async function connectToRoom(room, callbacks) {
           }
 
           callbacks.onStart?.({
-            first: slot === "player1",
+            first: slot === firstPlayerSlot,
             avatarId: rivalAvatarId,
             hairId: rivalHairId,
             robeId: rivalRobeId,
@@ -446,12 +465,13 @@ export async function connectToRoom(room, callbacks) {
             opponentStats: rivalStats,
           });
         });
-      } else if (!rivalActive && started) {
+      } else if (roomPhase !== "battle" && started) {
         started = false;
         armDisconnectAction();
 
         callbacks.onWait?.({
           reconnecting: false,
+          battleComplete: true,
         });
       }
     },
@@ -465,40 +485,154 @@ export async function connectToRoom(room, callbacks) {
       throw new Error("You are no longer connected to this room.");
     }
 
-    const rematchTypes = [
-      "rematch-request",
-      "rematch-response",
-      "rematch-start",
-    ];
-
-    if (!["play", "end", "rematch", ...rematchTypes].includes(move?.type)) {
+    if (!["play", "end"].includes(move?.type)) {
       throw new Error("Unsupported PvP move.");
-    }
-
-    if (
-      rematchTypes.includes(move.type) &&
-      typeof move.requestId !== "string"
-    ) {
-      throw new Error("A rematch request ID is required.");
-    }
-
-    if (
-      move.type === "rematch-response" &&
-      typeof move.accepted !== "boolean"
-    ) {
-      throw new Error("A rematch response must include a decision.");
     }
 
     await push(sessionMovesRef(activeSessionId), {
       type: move.type,
       ...(move.id ? { id: move.id } : {}),
-      ...(move.requestId ? { requestId: move.requestId } : {}),
-      ...(typeof move.accepted === "boolean"
-        ? { accepted: move.accepted }
-        : {}),
       playerId,
       createdAt: serverTimestamp(),
     });
+  };
+
+  const setReady = async (ready) => {
+    if (closed || leaving || surrenderReceived) {
+      throw new Error("You are no longer connected to this room.");
+    }
+
+    if (typeof ready !== "boolean") {
+      throw new Error("Player readiness must be true or false.");
+    }
+
+    const randomizedFirstPlayerSlot =
+      Math.random() < 0.5 ? "player1" : "player2";
+    let updateError = null;
+    const result = await runTransaction(roomRef, (current) => {
+      updateError = null;
+
+      if (!current || current.players?.[slot]?.id !== playerId) {
+        updateError = new Error("You are no longer a member of this room.");
+        return;
+      }
+
+      if (current.phase === "battle") {
+        updateError = new Error("This duel has already started.");
+        return;
+      }
+
+      const players = {
+        ...(current.players || {}),
+        [slot]: {
+          ...current.players[slot],
+          ready,
+          resultAcknowledged: false,
+        },
+      };
+      const bothReady = ready && PLAYER_SLOTS.every(
+        (playerSlot) => players[playerSlot]?.ready === true,
+      );
+
+      return {
+        ...current,
+        players,
+        paired: PLAYER_SLOTS.every((playerSlot) => Boolean(players[playerSlot])),
+        phase: bothReady ? "battle" : "waiting",
+        sessionId: bothReady ? createId() : current.sessionId,
+        firstPlayerSlot: bothReady ? randomizedFirstPlayerSlot : null,
+        updatedAt: serverTimestamp(),
+      };
+    });
+
+    if (updateError) {
+      throw updateError;
+    }
+
+    if (!result.committed) {
+      throw new Error("Unable to mark yourself ready. Please try again.");
+    }
+  };
+
+  const acknowledgeBattleResult = async () => {
+    if (closed || leaving || surrenderReceived) {
+      throw new Error("You are no longer connected to this room.");
+    }
+
+    const completedSessionId = activeSessionId;
+    let updateError = null;
+    let battleCompleted = false;
+    const result = await runTransaction(roomRef, (current) => {
+      updateError = null;
+      battleCompleted = false;
+
+      if (!current || current.sessionId !== completedSessionId) {
+        return;
+      }
+
+      if (current.phase !== "battle") {
+        return;
+      }
+
+      if (current.players?.[slot]?.id !== playerId) {
+        updateError = new Error("You are no longer a member of this room.");
+        return;
+      }
+
+      const players = {
+        ...(current.players || {}),
+        [slot]: {
+          ...current.players[slot],
+          resultAcknowledged: true,
+        },
+      };
+      battleCompleted = PLAYER_SLOTS.every(
+        (playerSlot) => players[playerSlot]?.resultAcknowledged === true,
+      );
+
+      const nextPlayers = battleCompleted
+        ? Object.fromEntries(
+            Object.entries(players).map(([playerSlot, player]) => [
+              playerSlot,
+              {
+                ...player,
+                ready: false,
+                resultAcknowledged: false,
+              },
+            ]),
+          )
+        : players;
+
+      return {
+        ...current,
+        players: nextPlayers,
+        phase: battleCompleted ? "waiting" : "battle",
+        firstPlayerSlot: battleCompleted ? null : current.firstPlayerSlot,
+        updatedAt: serverTimestamp(),
+      };
+    });
+
+    if (updateError) {
+      throw updateError;
+    }
+
+    if (!result.committed) {
+      const currentRoom = result.snapshot.val();
+      if (
+        currentRoom?.sessionId === completedSessionId &&
+        currentRoom.phase === "waiting"
+      ) {
+        return;
+      }
+
+      throw new Error("Unable to confirm the battle result. Please try again.");
+    }
+
+    if (battleCompleted) {
+      await remove(sessionMovesRef(completedSessionId)).catch((error) => {
+        console.warn("Unable to clear completed PvP battle data:", error);
+      });
+    }
   };
 
   // ---------- leave room ----------
@@ -531,6 +665,13 @@ export async function connectToRoom(room, callbacks) {
       }
 
       delete players[slot];
+      Object.keys(players).forEach((playerSlot) => {
+        players[playerSlot] = {
+          ...players[playerSlot],
+          ready: false,
+          resultAcknowledged: false,
+        };
+      });
 
       shouldClearMoves = true;
 
@@ -542,6 +683,8 @@ export async function connectToRoom(room, callbacks) {
         sessionId: createId(),
         players,
         paired: false,
+        phase: "waiting",
+        firstPlayerSlot: null,
         updatedAt: serverTimestamp(),
       };
     });
@@ -589,6 +732,8 @@ export async function connectToRoom(room, callbacks) {
 
           sessionId: createId(),
           paired: false,
+          phase: "waiting",
+          firstPlayerSlot: null,
 
           surrender: {
             eventId,
@@ -630,6 +775,8 @@ export async function connectToRoom(room, callbacks) {
 
   return {
     send,
+    setReady,
+    acknowledgeBattleResult,
     leave,
     surrender,
   };

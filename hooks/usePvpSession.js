@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 
-import { Alert, BackHandler } from "react-native";
+import { Alert } from "react-native";
 
 import {
   DEFAULT_WIZARD_AVATAR,
@@ -57,8 +57,10 @@ export function usePvpSession() {
   const [phase, setPhase] = useState("lobby");
   const [status, setStatus] = useState("");
   const [surrenderPromptVisible, setSurrenderPromptVisible] = useState(false);
-  const [rematchDialog, setRematchDialog] = useState(null);
   const [winnerAnnouncement, setWinnerAnnouncement] = useState(null);
+  const [battleResultAcknowledged, setBattleResultAcknowledged] = useState(false);
+  const [roomPlayers, setRoomPlayers] = useState({});
+  const [currentPlayerId, setCurrentPlayerId] = useState(null);
 
   const [opponentAvatarId, setOpponentAvatarId] = useState(
     DEFAULT_WIZARD_AVATAR
@@ -81,13 +83,14 @@ export function usePvpSession() {
   const opponentStatsRef = useRef(DEFAULT_STATS);
 
   const [s, dispatch] = useReducer(reducer, fresh(true));
+  const matchOver =
+    phase === "duel" && (s.me.hp <= 0 || s.opp.hp <= 0);
 
   const relay = useRef(null);
   const joining = useRef(false);
   const surrendering = useRef(false);
   const joinAttempt = useRef(0);
-  const pendingRematchRequestId = useRef(null);
-  const acceptedRematchRequestId = useRef(null);
+  const completingBattle = useRef(false);
 
   const battleIdRef = useRef(createBattleId());
   const recordedBattleIdRef = useRef(null);
@@ -125,10 +128,10 @@ export function usePvpSession() {
       phase === "duel" &&
       (s.me.hp <= 0 || s.opp.hp <= 0)
     ) {
+      setSurrenderPromptVisible(false);
       recordPvpResult(s.me.hp > 0 ? "won" : "lost");
     }
   }, [phase, s.me.hp, s.opp.hp, recordPvpResult]);
-
 
   const send = useCallback((move) => {
     relay.current?.send(move).catch((error) => {
@@ -138,30 +141,14 @@ export function usePvpSession() {
     });
   }, []);
 
-  const startRematch = useCallback((first) => {
-    battleIdRef.current = createBattleId();
-
-    dispatch({
-      t: "reset",
-      first,
-      myPower: myStatsRef.current.power,
-      opponentPower: opponentStatsRef.current.power,
-      myHP: myStatsRef.current.hp,
-      opponentHP: opponentStatsRef.current.hp,
-    });
-
-    setStatus("");
-    setRematchDialog(null);
-  }, []);
-
-
-  const leave = useCallback(() => {
+  const leave = useCallback(async () => {
     joinAttempt.current += 1;
     joining.current = false;
-    pendingRematchRequestId.current = null;
-    acceptedRematchRequestId.current = null;
     setSurrenderPromptVisible(false);
-    setRematchDialog(null);
+    setRoomPlayers({});
+    setCurrentPlayerId(null);
+    setBattleResultAcknowledged(false);
+    completingBattle.current = false;
 
     const currentRelay = relay.current;
     relay.current = null;
@@ -169,7 +156,7 @@ export function usePvpSession() {
     setPhase("lobby");
 
     if (currentRelay) {
-      currentRelay.leave().catch((error) => {
+      await currentRelay.leave().catch((error) => {
         console.error("Unable to leave PvP room:", error);
 
         setStatus(`Unable to leave room: ${error.message}`);
@@ -177,12 +164,57 @@ export function usePvpSession() {
     }
   }, []);
 
+  const setReady = useCallback(async (ready) => {
+    const currentRelay = relay.current;
+
+    if (!currentRelay) {
+      setStatus(
+        `Unable to ${ready ? "ready up" : "cancel ready"}: your room connection is unavailable.`,
+      );
+      return;
+    }
+
+    try {
+      await currentRelay.setReady(ready);
+      setStatus("");
+    } catch (error) {
+      console.error("Unable to update PvP readiness:", error);
+      setStatus(
+        `Unable to ${ready ? "ready up" : "cancel ready"}: ${error.message}`,
+      );
+    }
+  }, []);
+
+  const confirmBattleResult = useCallback(async () => {
+    if (battleResultAcknowledged || completingBattle.current) {
+      return;
+    }
+
+    const currentRelay = relay.current;
+    if (!currentRelay) {
+      setStatus("Unable to confirm the result: your room connection is unavailable.");
+      return;
+    }
+
+    completingBattle.current = true;
+
+    try {
+      await currentRelay.acknowledgeBattleResult();
+      setBattleResultAcknowledged(true);
+      setStatus("");
+    } catch (error) {
+      console.error("Unable to confirm the PvP battle result:", error);
+      setStatus(`Unable to confirm the result: ${error.message}`);
+    } finally {
+      completingBattle.current = false;
+    }
+  }, [battleResultAcknowledged]);
 
   const surrender = useCallback(() => {
-    if (phase === "duel") {
+    if (phase === "duel" && !matchOver) {
       setSurrenderPromptVisible(true);
     }
-  }, [phase]);
+  }, [matchOver, phase]);
 
   const cancelSurrender = useCallback(() => {
     setSurrenderPromptVisible(false);
@@ -190,6 +222,8 @@ export function usePvpSession() {
 
   const confirmSurrender = useCallback(async () => {
     setSurrenderPromptVisible(false);
+
+    if (matchOver) return;
 
     if (surrendering.current) return;
 
@@ -236,11 +270,12 @@ export function usePvpSession() {
 
       setOpponentStats(DEFAULT_STATS);
       opponentStatsRef.current = DEFAULT_STATS;
-      pendingRematchRequestId.current = null;
-      acceptedRematchRequestId.current = null;
-      setRematchDialog(null);
+      setBattleResultAcknowledged(false);
+      completingBattle.current = false;
 
       setPhase("lobby");
+      setRoomPlayers({});
+      setCurrentPlayerId(null);
 
       setStatus(
         cleanupComplete
@@ -254,22 +289,7 @@ export function usePvpSession() {
     } finally {
       surrendering.current = false;
     }
-  }, [phase, recordPvpResult]);
-
-
-  useEffect(() => {
-    if (phase !== "duel") return undefined;
-
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        surrender();
-        return true;
-      }
-    );
-
-    return () => subscription.remove();
-  }, [phase, surrender]);
+  }, [matchOver, phase, recordPvpResult]);
 
 
   const join = useCallback(async (room) => {
@@ -286,9 +306,9 @@ export function usePvpSession() {
 
     setStatus("Preparing arena...");
     setSurrenderPromptVisible(false);
-    setRematchDialog(null);
-    pendingRematchRequestId.current = null;
-    acceptedRematchRequestId.current = null;
+    setRoomPlayers({});
+    setCurrentPlayerId(null);
+    completingBattle.current = false;
 
     setOpponentAvatarId(DEFAULT_WIZARD_AVATAR);
     setOpponentHairId(DEFAULT_HAIR_ID);
@@ -329,6 +349,13 @@ export function usePvpSession() {
         power: student.power,
         hp: student.hp,
       });
+      const gradeLevel = String(
+        student.profile?.grade ??
+          student.profile?.gradeLevel ??
+          student.gradeLevel ??
+          student.grade ??
+          "",
+      ).trim();
 
       setMyStats(playerStats);
       myStatsRef.current = playerStats;
@@ -341,10 +368,14 @@ export function usePvpSession() {
         auraId: playerAuraId,
         spellbookId: playerSpellbookId,
         username,
-
+        gradeLevel,
 
         stats: playerStats,
 
+        onRoomUpdate: ({ players, playerId }) => {
+          setRoomPlayers(players);
+          setCurrentPlayerId(playerId);
+        },
 
         onOpponentAvatar: (avatarId) => {
           setOpponentAvatarId(getWizardAvatarId(avatarId));
@@ -387,6 +418,8 @@ export function usePvpSession() {
           opponentStats: rivalStats,
         }) => {
           battleIdRef.current = createBattleId();
+          setBattleResultAcknowledged(false);
+          completingBattle.current = false;
 
           const enemyStats = normalizeStats(rivalStats);
 
@@ -411,32 +444,20 @@ export function usePvpSession() {
 
           setStatus("");
           setSurrenderPromptVisible(false);
-          setRematchDialog(null);
           setPhase("duel");
         },
 
-        onWait: ({ reconnecting }) => {
-          const rematchWasPending =
-            pendingRematchRequestId.current ||
-            acceptedRematchRequestId.current;
-
-          pendingRematchRequestId.current = null;
-          acceptedRematchRequestId.current = null;
-          setRematchDialog(
-            rematchWasPending
-              ? {
-                  type: "error",
-                  message: "Your rival left before the rematch could start.",
-                }
-              : null
-          );
-
+        onWait: ({ reconnecting, battleComplete }) => {
+          setBattleResultAcknowledged(false);
+          completingBattle.current = false;
           setPhase("wait");
 
           setStatus(
-            reconnecting
-              ? "Your rival left. Waiting for another wizard…"
-              : "Your rival left the duel."
+            battleComplete
+              ? "Duel complete. Ready up if you want a rematch."
+              : reconnecting
+                ? "Your rival left. Waiting for another wizard…"
+                : "Your rival left the duel."
           );
         },
 
@@ -448,10 +469,11 @@ export function usePvpSession() {
           recordPvpResult("won", rivalUsername || "Opponent");
 
           relay.current = null;
+          setBattleResultAcknowledged(false);
+          completingBattle.current = false;
           setSurrenderPromptVisible(false);
-          setRematchDialog(null);
-          pendingRematchRequestId.current = null;
-          acceptedRematchRequestId.current = null;
+          setRoomPlayers({});
+          setCurrentPlayerId(null);
 
           dispatch({
             t: "reset",
@@ -495,10 +517,11 @@ export function usePvpSession() {
           }
 
           relay.current = null;
-          pendingRematchRequestId.current = null;
-          acceptedRematchRequestId.current = null;
+          setBattleResultAcknowledged(false);
+          completingBattle.current = false;
           setSurrenderPromptVisible(false);
-          setRematchDialog(null);
+          setRoomPlayers({});
+          setCurrentPlayerId(null);
           setOpponentAvatarId(DEFAULT_WIZARD_AVATAR);
           setOpponentHairId(DEFAULT_HAIR_ID);
           setOpponentRobeId(DEFAULT_ROBE_ID);
@@ -528,82 +551,6 @@ export function usePvpSession() {
               t: "end",
               who: "opp",
             });
-          } else if (
-            move.type === "rematch-request" &&
-            typeof move.requestId === "string"
-          ) {
-            const pendingRequestId = pendingRematchRequestId.current;
-
-            if (
-              acceptedRematchRequestId.current ||
-              (pendingRequestId && pendingRequestId < move.requestId)
-            ) {
-              return;
-            }
-
-            acceptedRematchRequestId.current = move.requestId;
-
-            if (pendingRequestId) {
-              pendingRematchRequestId.current = null;
-              setRematchDialog({ type: "starting" });
-
-              relay.current
-                ?.send({
-                  type: "rematch-response",
-                  requestId: move.requestId,
-                  accepted: true,
-                })
-                .catch((error) => {
-                  console.error("Unable to agree to PvP rematch:", error);
-                  setRematchDialog({
-                    type: "error",
-                    message: `Unable to respond to rematch: ${error.message}`,
-                  });
-                });
-            } else {
-              setRematchDialog({ type: "incoming" });
-            }
-          } else if (
-            move.type === "rematch-response" &&
-            move.requestId === pendingRematchRequestId.current
-          ) {
-            pendingRematchRequestId.current = null;
-
-            if (move.accepted === true) {
-              const currentRelay = relay.current;
-
-              if (!currentRelay) {
-                setRematchDialog({
-                  type: "error",
-                  message: "Your room connection is unavailable.",
-                });
-                return;
-              }
-
-              currentRelay
-                .send({
-                  type: "rematch-start",
-                  requestId: move.requestId,
-                })
-                .then(() => startRematch(false))
-                .catch((error) => {
-                  console.error("Unable to start PvP rematch:", error);
-                  setRematchDialog({
-                    type: "error",
-                    message: `Unable to start rematch: ${error.message}`,
-                  });
-                });
-            } else {
-              setRematchDialog({ type: "declined" });
-            }
-          } else if (
-            move.type === "rematch-start" &&
-            move.requestId === acceptedRematchRequestId.current
-          ) {
-            acceptedRematchRequestId.current = null;
-            startRematch(true);
-          } else if (move.type === "rematch") {
-            startRematch(true);
           }
         },
 
@@ -616,10 +563,9 @@ export function usePvpSession() {
 
           const failedRelay = relay.current;
           relay.current = null;
-          pendingRematchRequestId.current = null;
-          acceptedRematchRequestId.current = null;
           setSurrenderPromptVisible(false);
-          setRematchDialog(null);
+          setRoomPlayers({});
+          setCurrentPlayerId(null);
 
           failedRelay?.leave().catch((leaveError) => {
             console.error(
@@ -654,78 +600,7 @@ export function usePvpSession() {
         joining.current = false;
       }
     }
-  }, [recordPvpResult, startRematch]);
-
-
-  const rematch = useCallback(async () => {
-    if (pendingRematchRequestId.current) return;
-
-    const currentRelay = relay.current;
-
-    if (!currentRelay) {
-      setRematchDialog({
-        type: "error",
-        message: "Your room connection is unavailable.",
-      });
-      return;
-    }
-
-    const requestId = createBattleId();
-    pendingRematchRequestId.current = requestId;
-    setRematchDialog({ type: "waiting" });
-
-    try {
-      await currentRelay.send({
-        type: "rematch-request",
-        requestId,
-      });
-    } catch (error) {
-      if (pendingRematchRequestId.current === requestId) {
-        pendingRematchRequestId.current = null;
-        setRematchDialog({
-          type: "error",
-          message: `Unable to request rematch: ${error.message}`,
-        });
-      }
-    }
-  }, []);
-
-  const respondToRematch = useCallback(async (accepted) => {
-    const requestId = acceptedRematchRequestId.current;
-    const currentRelay = relay.current;
-
-    if (!requestId || !currentRelay) return;
-
-    setRematchDialog(
-      accepted ? { type: "starting" } : null
-    );
-
-    try {
-      await currentRelay.send({
-        type: "rematch-response",
-        requestId,
-        accepted,
-      });
-
-      if (!accepted) {
-        acceptedRematchRequestId.current = null;
-      }
-    } catch (error) {
-      console.error("Unable to respond to PvP rematch:", error);
-      setRematchDialog({
-        type: "error",
-        message: `Unable to respond to rematch: ${error.message}`,
-      });
-    }
-  }, []);
-
-  const dismissRematchDialog = useCallback(() => {
-    setRematchDialog((current) =>
-      current?.type === "declined" || current?.type === "error"
-        ? null
-        : current
-    );
-  }, []);
+  }, [recordPvpResult]);
 
   const dismissWinnerAnnouncement = useCallback(() => {
     setWinnerAnnouncement(null);
@@ -733,10 +608,13 @@ export function usePvpSession() {
 
   return {
     phase,
+    matchOver,
     status,
     setStatus,
     winnerAnnouncement,
     dismissWinnerAnnouncement,
+    roomPlayers,
+    currentPlayerId,
 
     opponentAvatarId,
     opponentHairId,
@@ -752,14 +630,13 @@ export function usePvpSession() {
     dispatch,
     join,
     send,
+    setReady,
+    battleResultAcknowledged,
+    confirmBattleResult,
     leave,
     surrender,
     surrenderPromptVisible,
     cancelSurrender,
     confirmSurrender,
-    rematch,
-    rematchDialog,
-    respondToRematch,
-    dismissRematchDialog,
   };
 }

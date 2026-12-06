@@ -1,6 +1,7 @@
 // services/audioService.js  — starting point, NOT yet run inside your app.
 // Install first:  npx expo install expo-audio
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
+import { AppState } from "react-native";
 import {
   MUSIC, AMBIENCE, SFX,
   EFFECT_AUDIO, CARD_AUDIO, MONSTER_AUDIO, STAGE_AUDIO,
@@ -20,26 +21,44 @@ export async function initAudio() {
 
 /* ---------- looping slots (music / ambience) ---------- */
 function stopSlot(slot) {
-  if (slot.player) {
-    slot.player.pause();
-    slot.player.remove();                // release the native player
-  }
+  const player = slot.player;
   slot.id = null;
   slot.player = null;
+
+  if (player) {
+    player.pause();
+    player.remove();                // release the native player
+  }
 }
 function startLoop(slot, id, source, volume) {
-  if (slot.id === id) return;
+  if (slot.id === id) {
+    if (slot.player && !slot.player.playing && AppState.currentState === "active") {
+      slot.player.play();
+    }
+    return;
+  }
   if (!source) {
     console.warn(`Unknown audio track: ${id}`);
     return;
   }
   stopSlot(slot);
-  const p = createAudioPlayer(source);
+  const p = createAudioPlayer(source, { keepAudioSessionActive: true });
   p.loop = true;
   p.volume = muted ? 0 : volume;
-  p.play();
   slot.id = id;
   slot.player = p;
+  p.addListener("playbackStatusUpdate", (status) => {
+    if (
+      slot.player === p &&
+      status.isLoaded &&
+      !status.playing &&
+      !status.isBuffering &&
+      AppState.currentState === "active"
+    ) {
+      p.play();
+    }
+  });
+  p.play();
 }
 export const playMusic = (id) => startLoop(music, id, MUSIC[id], vol.music);
 export const stopMusic = (id) => {
@@ -48,6 +67,13 @@ export const stopMusic = (id) => {
 };
 export const playAmbience = (id) => startLoop(ambience, id, AMBIENCE[id], vol.ambience);
 export const stopAmbience = () => stopSlot(ambience);
+
+AppState.addEventListener("change", (state) => {
+  if (state === "active") {
+    startLoop(music, music.id, MUSIC[music.id], vol.music);
+    startLoop(ambience, ambience.id, AMBIENCE[ambience.id], vol.ambience);
+  }
+});
 
 /* ---------- one-shot effects ---------- */
 export function playSfx(id, { volume = 1, delay = 0 } = {}) {
@@ -64,7 +90,11 @@ export function playSfx(id, { volume = 1, delay = 0 } = {}) {
     }
     const i = pool.next++ % VOICES;
     let p = pool.players[i];
-    if (!p) p = pool.players[i] = createAudioPlayer(source);
+    if (!p) {
+      p = pool.players[i] = createAudioPlayer(source, {
+        keepAudioSessionActive: true,
+      });
+    }
     p.volume = muted ? 0 : Math.min(1, vol.sfx * volume);
     if (p.currentTime > 0 || p.playing) {
       await p.seekTo(0);                 // expo-audio does not rewind by itself

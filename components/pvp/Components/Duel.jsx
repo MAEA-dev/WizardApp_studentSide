@@ -8,6 +8,7 @@ import {
   ImageBackground,
   useWindowDimensions,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "../../shared/AudioTouchable";
 
 import { st } from "../PvpStyles";
@@ -27,9 +28,11 @@ export function Duel({
   s,
   send,
   dispatch,
-  rematch,
-  leave,
-  surrender,
+  matchOver,
+  onExit,
+  status,
+  resultAcknowledged,
+  onConfirmResult,
   opponentAvatarId,
   opponentHairId,
   opponentRobeId,
@@ -297,12 +300,12 @@ const handleOpponentAttackComplete = () => {
     <View style={{ flex: 1, minHeight: 0 }}>
       <Pressable
         style={st.exitBtn}
-        onPress={surrender}
+        onPress={onExit}
         accessibilityRole="button"
-        accessibilityLabel="Exit duel and surrender"
+        accessibilityLabel={matchOver ? "Exit PvP" : "Exit duel and surrender"}
         hitSlop={8}
       >
-        <Text style={st.exitBtnText}>X</Text>
+        <Ionicons name="close" size={25} color="#FFFFFF" />
       </Pressable>
 
       {/* Opponent area */}
@@ -429,17 +432,21 @@ const handleOpponentAttackComplete = () => {
           <Text style={st.logo}>
             {won ? "Victory!" : "Defeated"}
           </Text>
-
-          <Pressable style={st.btn} onPress={rematch}>
-            <Text style={st.btnTxt}>Rematch</Text>
-          </Pressable>
-
-          <Pressable
-            style={[st.btn, st.ghost]}
-            onPress={leave}
-          >
-            <Text style={st.btnTxt}>Leave</Text>
-          </Pressable>
+          <Text style={st.waitingRoomStatus}>
+            {resultAcknowledged
+              ? "Waiting for your rival to confirm the result..."
+              : status || "Tap OK to return to the waiting room."}
+          </Text>
+          {!resultAcknowledged && (
+            <Pressable
+              style={st.btn}
+              onPress={onConfirmResult}
+              accessibilityRole="button"
+              accessibilityLabel="OK, return to waiting room"
+            >
+              <Text style={st.btnTxt}>OK</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
