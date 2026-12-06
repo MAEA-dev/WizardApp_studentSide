@@ -6,7 +6,7 @@ Open **`sound_lab.html`** in a browser to hear the bundled sounds; its *Scenes* 
 
 - **Cleaner synthesis.** Saw and square oscillators are now band-limited (PolyBLEP). Measured on test tones, the digital “fizz” (aliasing) dropped by roughly 6–25 dB.
 - **Space and width.** Spells, creatures and stingers are **stereo**, with a richer room: early reflections plus a tail where highs fade faster than lows.
-- **No machine-gun repeats.** Shield absorbs and creature hurt sounds have pitch/noise variants (`_b`, `_c`). `playSfx()` picks one at random where variants are available.
+- **Single-take effects.** Shield absorbs and creature hurt sounds each use one fixed clip.
 - **Music is composed, not random.** Each track has a 4-bar theme that repeats and answers itself (A–A′–B–A′), sections that build (melody and full drums enter in section 2, higher arpeggios in the B section), drum fills and crashes at section changes, pads that pump with the kick, ping-pong echo, slight human timing, and gentle bus compression. Loops still wrap cleanly and are mastered to about −20 LUFS.
 - The lists below cover the audio assets currently retained by the app.
 
@@ -39,10 +39,9 @@ Each loop is a whole number of bars with its reverb tail folded back onto the st
 | battle starts | mount of `battleScreen.jsx` | `pve_encounter`, then stage music; dungeon ambience remains `amb_lair` |
 | answer correct | `handleAnswer` | `answer_correct` |
 | answer wrong | `handleAnswer` | `answer_wrong` |
-| wizard attacks | `damageMonster()` start | spell cast sound when configured |
-| wizard spell lands (+350 ms) | `SkillEffect` becomes visible, or the 350 ms timeout | impact sound when configured, then `monsterSound(id,'hurt')` |
+| wizard spell lands (+350 ms) | `damageMonster()` animation timing | `monsterSound(id,'hurt')` or `monsterSound(id,'die')` |
 | monster attacks | `damageWizard()` start | `monsterSound(id,'attack')` |
-| monster spell lands (+300 ms) | same | `wizard_hurt` |
+| monster spell lands (+300 ms) | `damageWizard()` animation timing | `wizard_hurt` or `wizard_die` |
 | timer ≤ 5 s / ≤ 3 s | the `timeLeft` effect | `timer_tick` / `timer_tick_urgent` (once per second) |
 
 ### PvP duel
@@ -94,7 +93,7 @@ Each loop is a whole number of bars with its reverb tail folded back onto the st
 
 | id | length | what it is |
 |---|---|---|
-| `amb_forest` | 12.0s | Loop on all non-battle routes: Whispering Woods (wind, leaves, crickets) |
+| `amb_forest` | 12.0s | Loop on non-dungeon, non-PvP routes: Whispering Woods (wind, leaves, crickets) |
 | `amb_lair` | 12.0s | Loop on dungeon and PvP routes: Demon's Lair (low drone, fire crackle, rumble) |
 
 ### UI
@@ -144,7 +143,7 @@ Each loop is a whole number of bars with its reverb tail folded back onto the st
 | `heal_cast` | 3.3s | Mend - healing shimmer |
 | `meteor_cast` | 1.4s | Meteor - falling from the sky (0.9s) |
 | `meteor_impact` | 3.5s | Meteor - massive impact |
-| `shield_absorb` | 1.6s | Shield soaks a hit · variants: `shield_absorb_b`, `shield_absorb_c` |
+| `shield_absorb` | 1.6s | Shield soaks a hit |
 | `shield_break` | 1.7s | Shield shatters |
 | `shield_up` | 2.4s | Ward - barrier raised |
 
@@ -154,13 +153,13 @@ Each loop is a whole number of bars with its reverb tail folded back onto the st
 |---|---|---|
 | `demon_attack` | 2.1s | Demon - deep roar |
 | `demon_die` | 3.7s | Demon - death throes |
-| `demon_hurt` | 1.3s | Demon - hurt growl · variants: `demon_hurt_b`, `demon_hurt_c` |
+| `demon_hurt` | 1.3s | Demon - hurt growl |
 | `medusa_attack` | 1.8s | Medusa - hissing shriek |
 | `medusa_die` | 2.6s | Medusa - turns to stone |
-| `medusa_hurt` | 1.1s | Medusa - hurt cry · variants: `medusa_hurt_b`, `medusa_hurt_c` |
+| `medusa_hurt` | 1.1s | Medusa - hurt cry |
 | `plant_attack` | 1.4s | Plant Monster - attack roar |
 | `plant_die` | 2.1s | Plant Monster - death wilt |
-| `plant_hurt` | 1.0s | Plant Monster - hurt squelch · variants: `plant_hurt_b`, `plant_hurt_c` |
+| `plant_hurt` | 1.0s | Plant Monster - hurt squelch |
 | `wizard_die` | 3.0s | Player wizard defeated |
-| `wizard_hurt` | 1.0s | Player wizard hurt · variants: `wizard_hurt_b`, `wizard_hurt_c` |
+| `wizard_hurt` | 1.0s | Player wizard hurt |
 

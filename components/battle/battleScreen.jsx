@@ -215,6 +215,7 @@ const BattleScreen = ({ onExitBattle, onStageComplete, stage }) => {
     },
     battleType: "dungeon",
     enemy: stage?.monster?.name || "Monster",
+    monsterId: stage?.monster?.id,
     beforeRecordBattleResult: persistStageCompletion,
     wizardAttackEffect:
       getSpellbook(student?.equippedParts?.spellbookId).attackEffect ||

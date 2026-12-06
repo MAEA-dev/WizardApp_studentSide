@@ -2,7 +2,7 @@
 // Install first:  npx expo install expo-audio
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import {
-  MUSIC, AMBIENCE, SFX, SFX_VARIANTS,
+  MUSIC, AMBIENCE, SFX,
   EFFECT_AUDIO, CARD_AUDIO, MONSTER_AUDIO, STAGE_AUDIO,
 } from "../constants/audioManifest";
 
@@ -50,10 +50,7 @@ export const playAmbience = (id) => startLoop(ambience, id, AMBIENCE[id], vol.am
 export const stopAmbience = () => stopSlot(ambience);
 
 /* ---------- one-shot effects ---------- */
-export function playSfx(baseId, { volume = 1, delay = 0, randomize = true } = {}) {
-  // round-robin: hits, taps, hurt cries... pick randomly so they never sound machine-gunned
-  const alts = randomize ? SFX_VARIANTS[baseId] : null;
-  const id = alts ? [baseId, ...alts][Math.floor(Math.random() * (alts.length + 1))] : baseId;
+export function playSfx(id, { volume = 1, delay = 0 } = {}) {
   const source = SFX[id];
   if (!source) {
     console.warn(`Unknown sound effect: ${id}`);

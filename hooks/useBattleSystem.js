@@ -7,7 +7,7 @@ import {
 } from "react";
 
 import { recordBattleResult } from "../services/battleStatsService";
-import { playSfx } from "../services/audioService";
+import { monsterSound, playSfx } from "../services/audioService";
 
 const DEFAULT_WIZARD = {
   maxHp: 100,
@@ -46,6 +46,7 @@ export const useBattleSystem = ({
   timeLimit = DEFAULT_TIME_LIMIT,
   battleType = "dungeon",
   enemy = "Monster",
+  monsterId,
   wizardAttackEffect = "waterBlast",
   monsterAttackEffect = "poisonBlast",
   paused = false,
@@ -234,6 +235,7 @@ export const useBattleSystem = ({
 
       runAfterDelay(() => {
         setMonsterAction(nextHp <= 0 ? "die" : "hurt");
+        monsterSound(monsterId, nextHp <= 0 ? "die" : "hurt");
       }, WIZARD_CAST_DELAY);
 
       if (nextHp <= 0) {
@@ -249,6 +251,7 @@ export const useBattleSystem = ({
     [
       wizardAttack,
       wizardAttackEffect,
+      monsterId,
       scheduleNextQuestion,
       showSkillEffectAfterDelay,
       runAfterDelay,
@@ -260,6 +263,7 @@ export const useBattleSystem = ({
       const nextHp = Math.max(wizardHpRef.current - monsterAttack, 0);
       wizardHpRef.current = nextHp;
       setWizardHp(nextHp);
+      monsterSound(monsterId, "attack");
 
       setMonsterAction("attack");
       setWizardAction("idle");
@@ -273,6 +277,7 @@ export const useBattleSystem = ({
 
       runAfterDelay(() => {
         setWizardAction(nextHp <= 0 ? "die" : "hurt");
+        playSfx(nextHp <= 0 ? "wizard_die" : "wizard_hurt");
       }, MONSTER_CAST_DELAY);
 
       if (nextHp <= 0) {
@@ -285,6 +290,7 @@ export const useBattleSystem = ({
     },
     [
       monsterAttack,
+      monsterId,
       monsterAttackEffect,
       scheduleNextQuestion,
       showSkillEffectAfterDelay,
@@ -308,9 +314,7 @@ export const useBattleSystem = ({
       setIsAnswerLocked(true);
 
       const isCorrect = choice === currentQuestion.answer;
-      playSfx(isCorrect ? "answer_correct" : "answer_wrong", {
-        randomize: false,
-      });
+      playSfx(isCorrect ? "answer_correct" : "answer_wrong");
 
       if (isCorrect) {
         setShouldRevealAnswer(true);
@@ -451,9 +455,7 @@ export const useBattleSystem = ({
 
     const timer = setTimeout(() => {
       const nextTimeLeft = timeLeft - 1;
-      playSfx(nextTimeLeft <= 5 ? "timer_tick_urgent" : "timer_tick", {
-        randomize: false,
-      });
+      playSfx(nextTimeLeft <= 5 ? "timer_tick_urgent" : "timer_tick");
       setTimeLeft(nextTimeLeft);
     }, 1000);
 

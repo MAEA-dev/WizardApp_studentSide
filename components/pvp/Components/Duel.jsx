@@ -238,17 +238,16 @@ export function Duel({
 
     const sounds = CARD_AUDIO[lastEffect.cardId];
     if (sounds?.cast) {
-      playSfx(sounds.cast, { randomize: false });
+      playSfx(sounds.cast);
     }
     if (sounds?.impact && lastEffect.attackDamage > 0) {
-      playSfx(sounds.impact, { randomize: false });
+      playSfx(sounds.impact);
     }
     if (lastEffect.target === "me" && lastEffect.shieldOutcome) {
       playSfx(
         lastEffect.shieldOutcome === "absorb"
           ? "shield_absorb"
-          : "shield_break",
-        { randomize: false }
+          : "shield_break"
       );
     }
 

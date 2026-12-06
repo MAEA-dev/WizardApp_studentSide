@@ -104,7 +104,7 @@
   "file": "ambience/amb_forest.mp3",
   "category": "ambience",
   "loop": true,
-  "duration": 12.0,
+  "duration": 12,
   "desc": "Loop: Whispering Woods (wind, leaves, crickets)",
   "stereo": false
  },
@@ -113,7 +113,7 @@
   "file": "ambience/amb_lair.mp3",
   "category": "ambience",
   "loop": true,
-  "duration": 12.0,
+  "duration": 12,
   "desc": "Loop: Demon's Lair (low drone, fire crackle, rumble)",
   "stereo": false
  },
@@ -197,7 +197,7 @@
   "category": "ui",
   "loop": false,
   "duration": 0.25,
-  "desc": "Spellbook page flip (\u2039 \u203a)",
+  "desc": "Spellbook page flip (‹ ›)",
   "stereo": false
  },
  {
@@ -670,26 +670,6 @@
   "stereo": true
  },
  {
-  "id": "shield_absorb_b",
-  "file": "sfx/spell/shield_absorb_b.mp3",
-  "category": "spell",
-  "loop": false,
-  "duration": 1.5,
-  "desc": "Shield soaks a hit (variant b)",
-  "stereo": true,
-  "variant_of": "shield_absorb"
- },
- {
-  "id": "shield_absorb_c",
-  "file": "sfx/spell/shield_absorb_c.mp3",
-  "category": "spell",
-  "loop": false,
-  "duration": 1.6,
-  "desc": "Shield soaks a hit (variant c)",
-  "stereo": true,
-  "variant_of": "shield_absorb"
- },
- {
   "id": "shield_break",
   "file": "sfx/spell/shield_break.mp3",
   "category": "spell",
@@ -847,26 +827,6 @@
   "stereo": true
  },
  {
-  "id": "demon_hurt_b",
-  "file": "sfx/creature/demon_hurt_b.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 1.25,
-  "desc": "Demon - hurt growl (variant b)",
-  "stereo": true,
-  "variant_of": "demon_hurt"
- },
- {
-  "id": "demon_hurt_c",
-  "file": "sfx/creature/demon_hurt_c.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 1.33,
-  "desc": "Demon - hurt growl (variant c)",
-  "stereo": true,
-  "variant_of": "demon_hurt"
- },
- {
   "id": "medusa_attack",
   "file": "sfx/creature/medusa_attack.mp3",
   "category": "creature",
@@ -892,26 +852,6 @@
   "duration": 1.11,
   "desc": "Medusa - hurt cry",
   "stereo": true
- },
- {
-  "id": "medusa_hurt_b",
-  "file": "sfx/creature/medusa_hurt_b.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 1.09,
-  "desc": "Medusa - hurt cry (variant b)",
-  "stereo": true,
-  "variant_of": "medusa_hurt"
- },
- {
-  "id": "medusa_hurt_c",
-  "file": "sfx/creature/medusa_hurt_c.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 1.15,
-  "desc": "Medusa - hurt cry (variant c)",
-  "stereo": true,
-  "variant_of": "medusa_hurt"
  },
  {
   "id": "plant_attack",
@@ -941,26 +881,6 @@
   "stereo": true
  },
  {
-  "id": "plant_hurt_b",
-  "file": "sfx/creature/plant_hurt_b.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 0.96,
-  "desc": "Plant Monster - hurt squelch (variant b)",
-  "stereo": true,
-  "variant_of": "plant_hurt"
- },
- {
-  "id": "plant_hurt_c",
-  "file": "sfx/creature/plant_hurt_c.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 1.01,
-  "desc": "Plant Monster - hurt squelch (variant c)",
-  "stereo": true,
-  "variant_of": "plant_hurt"
- },
- {
   "id": "wizard_die",
   "file": "sfx/creature/wizard_die.mp3",
   "category": "creature",
@@ -977,26 +897,6 @@
   "duration": 0.98,
   "desc": "Player wizard hurt",
   "stereo": true
- },
- {
-  "id": "wizard_hurt_b",
-  "file": "sfx/creature/wizard_hurt_b.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 0.95,
-  "desc": "Player wizard hurt (variant b)",
-  "stereo": true,
-  "variant_of": "wizard_hurt"
- },
- {
-  "id": "wizard_hurt_c",
-  "file": "sfx/creature/wizard_hurt_c.mp3",
-  "category": "creature",
-  "loop": false,
-  "duration": 1.0,
-  "desc": "Player wizard hurt (variant c)",
-  "stereo": true,
-  "variant_of": "wizard_hurt"
  },
  {
   "id": "low_hp_heartbeat",

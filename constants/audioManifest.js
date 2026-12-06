@@ -40,39 +40,20 @@ export const SFX = {
   meteor_cast: require("../assets/audio/sfx/spell/meteor_cast.mp3"),
   meteor_impact: require("../assets/audio/sfx/spell/meteor_impact.mp3"),
   shield_absorb: require("../assets/audio/sfx/spell/shield_absorb.mp3"),
-  shield_absorb_b: require("../assets/audio/sfx/spell/shield_absorb_b.mp3"),
-  shield_absorb_c: require("../assets/audio/sfx/spell/shield_absorb_c.mp3"),
   shield_break: require("../assets/audio/sfx/spell/shield_break.mp3"),
   shield_up: require("../assets/audio/sfx/spell/shield_up.mp3"),
   demon_attack: require("../assets/audio/sfx/creature/demon_attack.mp3"),
   demon_die: require("../assets/audio/sfx/creature/demon_die.mp3"),
   demon_hurt: require("../assets/audio/sfx/creature/demon_hurt.mp3"),
-  demon_hurt_b: require("../assets/audio/sfx/creature/demon_hurt_b.mp3"),
-  demon_hurt_c: require("../assets/audio/sfx/creature/demon_hurt_c.mp3"),
   medusa_attack: require("../assets/audio/sfx/creature/medusa_attack.mp3"),
   medusa_die: require("../assets/audio/sfx/creature/medusa_die.mp3"),
   medusa_hurt: require("../assets/audio/sfx/creature/medusa_hurt.mp3"),
-  medusa_hurt_b: require("../assets/audio/sfx/creature/medusa_hurt_b.mp3"),
-  medusa_hurt_c: require("../assets/audio/sfx/creature/medusa_hurt_c.mp3"),
   plant_attack: require("../assets/audio/sfx/creature/plant_attack.mp3"),
   plant_die: require("../assets/audio/sfx/creature/plant_die.mp3"),
   plant_hurt: require("../assets/audio/sfx/creature/plant_hurt.mp3"),
-  plant_hurt_b: require("../assets/audio/sfx/creature/plant_hurt_b.mp3"),
-  plant_hurt_c: require("../assets/audio/sfx/creature/plant_hurt_c.mp3"),
   wizard_die: require("../assets/audio/sfx/creature/wizard_die.mp3"),
   wizard_hurt: require("../assets/audio/sfx/creature/wizard_hurt.mp3"),
-  wizard_hurt_b: require("../assets/audio/sfx/creature/wizard_hurt_b.mp3"),
-  wizard_hurt_c: require("../assets/audio/sfx/creature/wizard_hurt_c.mp3"),
 };
-// Round-robin: playSfx(id) picks randomly among [id, ...SFX_VARIANTS[id]] so repeated hits don't sound identical.
-export const SFX_VARIANTS = {
-  shield_absorb: ["shield_absorb_b", "shield_absorb_c"],
-  demon_hurt: ["demon_hurt_b", "demon_hurt_c"],
-  medusa_hurt: ["medusa_hurt_b", "medusa_hurt_c"],
-  plant_hurt: ["plant_hurt_b", "plant_hurt_c"],
-  wizard_hurt: ["wizard_hurt_b", "wizard_hurt_c"],
-};
-
 // Dungeon floor -> music  (data/dungeonStages.js ids 1-3)
 export const STAGE_AUDIO = {
   1: { music: "bgm_pve_woods" },

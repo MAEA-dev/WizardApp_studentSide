@@ -264,9 +264,7 @@ export const useLessonFlow = (lesson, options = {}) => {
       if (!isQuestionStep || selectedAnswer) return;
 
       const isCorrect = choice === currentStep.answer;
-      playSfx(isCorrect ? "lesson_correct" : "lesson_wrong", {
-        randomize: false,
-      });
+      playSfx(isCorrect ? "lesson_correct" : "lesson_wrong");
 
       setSelectedAnswers((prev) => ({
         ...prev,

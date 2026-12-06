@@ -17,7 +17,6 @@ import {
   initAudio,
   playAmbience,
   playMusic,
-  stopAmbience,
   stopAll,
   stopMusic,
 } from "../services/audioService";
@@ -110,7 +109,7 @@ export default function RootLayout() {
     if (!assetsLoaded) return;
 
     if (routeGroup === "dungeon-battle" || routeGroup === "pvp") {
-      stopAmbience();
+      playAmbience("amb_lair");
       return;
     }
 
